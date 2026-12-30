@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Pizza Cuisine Module (v1.2.0) */
+/* Order Up — Pizza Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 
@@ -30,7 +30,7 @@
     customQuips: [
       'Foldable crust, leopard char, zero flop—let’s see it!',
       'That 900-degree oven smell just saved my whole day!',
-      'Crisp undercarriage and stretchy cheese, Buttercup!'
+      'Crisp undercarriage and stretchy cheese, chef!'
     ],
     dishes: [
       {
@@ -203,7 +203,7 @@
         prereqs: ['pz_breadsticks'],
         basePrice: 13,
         hint: 'Unlock Cheesy Breadsticks — late-shift crews split warm garlic rolls and stuff them with pep & mozz.',
-        customerQuip: 'Hook me up with those off-menu Pepperoni Garlic-Knot Sliders, Buttercup!',
+        customerQuip: 'Hook me up with those off-menu Pepperoni Garlic-Knot Sliders, chef!',
         steps: [
           { type: 'sweetspot', label: 'Bake Garlic Buns' },
           { type: 'build', label: 'Stuff Sliders' }

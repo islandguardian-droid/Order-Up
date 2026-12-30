@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Procedural Web Audio SFX Module (v1.2.0)
+/* Order Up — Procedural Web Audio SFX Module (v1.2.1)
  * Zero external audio files. Single shared AudioContext + pre-baked 2s noise buffer.
  */
 (() => {

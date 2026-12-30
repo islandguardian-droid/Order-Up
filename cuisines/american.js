@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — American Cuisine Module (v1.2.0) */
+/* Order Up — American Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 
@@ -37,7 +37,7 @@
     secretBonusChance: 0.04,
     drinkFlavors: SODA_FLAVORS,
     customQuips: [
-      'Extra crispy lace on that smash patty, Buttercup!',
+      'Extra crispy lace on that smash patty, chef!',
       'Smells like chrome stools and golden fries in here!',
       'Give me that classic neon-diner energy!'
     ],
@@ -215,7 +215,7 @@
         prereqs: ['am_smash_burger'],
         basePrice: 17,
         hint: 'A hush-hush Smash Burger hack seared straight in yellow mustard with extra cheese.',
-        customerQuip: 'I know the code word: Mustard-Fried Animal Smash! Hook me up, Buttercup!',
+        customerQuip: 'I know the code word: Mustard-Fried Animal Smash! Hook me up, chef!',
         steps: [
           { type: 'tap', label: 'Lace-Smash Double', taps: 5 },
           { type: 'temp', label: 'Mustard-Sear Temp' },
@@ -227,14 +227,14 @@
       },
       {
         id: 'am_secret_dirty_soda',
-        name: 'Buttercup Dirty Soda',
+        name: 'Order Up Dirty Soda',
         cuisine: 'american',
         type: 'secret',
         tier: 2,
         prereqs: ['am_cola'],
         basePrice: 10,
         hint: 'Unlock Draft Cola — soda fanatics order it spiked with sweet cream and extra ice.',
-        customerQuip: 'You didn’t hear it from me… slide me a Buttercup Dirty Soda with sweet cream!',
+        customerQuip: 'You didn’t hear it from me… slide me an Order Up Dirty Soda with sweet cream!',
         steps: [
           { type: 'drink', label: 'Mix Dirty Soda' },
           { type: 'tap', label: 'Swirl Sweet Cream', taps: 3 }
