@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#D92D20"/>
+      <stop offset="100%" stop-color="#8B1111"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="45%" stop-color="#F5B324"/>
+      <stop offset="100%" stop-color="#B86B0A"/>
+    </linearGradient>
+    <linearGradient id="bellGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5C0"/>
+      <stop offset="35%" stop-color="#F4B728"/>
+      <stop offset="80%" stop-color="#C97A0C"/>
+      <stop offset="100%" stop-color="#8E4E05"/>
+    </linearGradient>
+    <linearGradient id="skilletGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A3F35"/>
+      <stop offset="100%" stop-color="#1F1915"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Retro Diner Rounded Badge -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect x="22" y="22" width="468" height="468" rx="94" fill="none" stroke="#FDF4E3" stroke-width="10" stroke-dasharray="18 12" opacity="0.55"/>
+
+  <!-- Warm Cream Medallion -->
+  <circle cx="256" cy="256" r="190" fill="#FDF6E7" stroke="#F5B324" stroke-width="12"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#D92D20" stroke-width="4" opacity="0.28"/>
+
+  <!-- Subtle Retro Sunburst Rays -->
+  <g stroke="#F5B324" stroke-width="5" stroke-linecap="round" opacity="0.35">
+    <line x1="256" y1="92" x2="256" y2="112"/>
+    <line x1="175" y1="114" x2="186" y2="131"/>
+    <line x1="337" y1="114" x2="326" y2="131"/>
+    <line x1="118" y1="172" x2="135" y2="183"/>
+    <line x1="394" y1="172" x2="377" y2="183"/>
+  </g>
+
+  <!-- Golden Skillet Behind/Under Bell -->
+  <g transform="translate(0, 26)">
+    <!-- Skillet Handle -->
+    <path d="M352 296 L432 252 C442 246 452 252 454 262 C456 271 450 280 440 285 L360 326 Z" fill="url(#goldGrad)" stroke="#6B3B04" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="430" cy="269" r="7" fill="#FDF6E7"/>
+    <!-- Skillet Pan Body -->
+    <ellipse cx="244" cy="322" rx="134" ry="42" fill="url(#goldGrad)" stroke="#6B3B04" stroke-width="8"/>
+    <ellipse cx="244" cy="316" rx="116" ry="30" fill="url(#skilletGrad)" stroke="#F5B324" stroke-width="4"/>
+    <!-- Subtle Shine on Skillet Rim -->
+    <path d="M138 334 Q244 362 350 334" fill="none" stroke="#FFF2B2" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- Classic Diner Service Bell -->
+  <g transform="translate(0, -10)">
+    <!-- Top Plunger Button -->
+    <rect x="242" y="138" width="28" height="24" rx="5" fill="#B86B0A" stroke="#5A2F03" stroke-width="5"/>
+    <ellipse cx="256" cy="138" rx="34" ry="12" fill="url(#goldGrad)" stroke="#5A2F03" stroke-width="6"/>
+    <!-- Bell Dome -->
+    <path d="M150 290 C150 202 196 156 256 156 C316 156 362 202 362 290 Z" fill="url(#bellGrad)" stroke="#5A2F03" stroke-width="8" stroke-linejoin="round"/>
+    <!-- Glossy Highlight on Bell Dome -->
+    <path d="M188 260 C192 212 214 182 246 176" fill="none" stroke="#FFFBE6" stroke-width="14" stroke-linecap="round" opacity="0.78"/>
+    <circle cx="204" cy="274" r="7" fill="#FFFBE6" opacity="0.75"/>
+    <!-- Bell Base Rim -->
+    <rect x="134" y="286" width="244" height="24" rx="12" fill="#2A211C" stroke="#5A2F03" stroke-width="6"/>
+    <rect x="148" y="292" width="216" height="6" rx="3" fill="#F5B324" opacity="0.85"/>
+  </g>
+
+  <!-- Ding! Sound Wave Arcs & Sparkles -->
+  <g fill="none" stroke="#D92D20" stroke-width="8" stroke-linecap="round">
+    <path d="M132 162 Q112 190 120 222"/>
+    <path d="M380 162 Q400 190 392 222"/>
+  </g>
+  <g fill="#F5B324" stroke="#8B1111" stroke-width="3">
+    <!-- Left Star Sparkle -->
+    <path d="M114 128 L120 142 L134 148 L120 154 L114 168 L108 154 L94 148 L108 142 Z"/>
+    <!-- Right Star Sparkle -->
+    <path d="M398 128 L404 142 L418 148 L404 154 L398 168 L392 154 L378 148 L392 142 Z"/>
+  </g>
+</svg>
