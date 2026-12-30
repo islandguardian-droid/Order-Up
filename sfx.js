@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Procedural Web Audio SFX Module (v1.1.0)
+/* Order Up, Buttercup — Procedural Web Audio SFX Module (v1.2.0)
  * Zero external audio files. Single shared AudioContext + pre-baked 2s noise buffer.
  */
 (() => {
@@ -175,6 +175,63 @@
         [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
           tone(f, idx * 0.08, 0.24, 'triangle', 0.14);
         });
+      },
+      pizzaSlice() {
+        // Crisp rolling pizza-cutter metallic zip
+        noise(0, 0.12, 3600, 2.2, 0.11, 'bandpass');
+        tone(1180, 0, 0.09, 'triangle', 0.09, 2450);
+        tone(1720, 0.03, 0.08, 'sine', 0.06, 2900);
+      },
+      ovenCrackle(pct = 0.5) {
+        // Brick-oven wood-fire crackle
+        const clamped = Math.max(0, Math.min(1, pct));
+        noise(0, 0.09, 1900 + clamped * 2200, 1.4, 0.075 + clamped * 0.04, 'highpass');
+        tone(115 + clamped * 90, 0, 0.08, 'sawtooth', 0.032, 95);
+      },
+      cheeseGrate() {
+        // Raspy rhythmic Parmesan grater scrape
+        noise(0, 0.075, 4200, 1.9, 0.085, 'bandpass');
+        noise(0.035, 0.055, 5600, 2.4, 0.055, 'highpass');
+        tone(820, 0, 0.05, 'triangle', 0.035, 620);
+      },
+      whenDing() {
+        // Bright playful "WHEN!" customer callout chime
+        tone(880, 0, 0.12, 'triangle', 0.16, 920);
+        tone(1318.5, 0.05, 0.26, 'sine', 0.18);
+        tone(1760, 0.09, 0.22, 'sine', 0.1);
+      },
+      salsaSplash() {
+        // Wet salsa ladle splash with subtle chili sizzle
+        noise(0, 0.14, 1350, 1.1, 0.13, 'bandpass');
+        tone(310, 0, 0.09, 'sine', 0.12, 145);
+        tone(520, 0.04, 0.08, 'sine', 0.07, 260);
+      },
+      knifeShing() {
+        // Crisp sushi blade metallic shing
+        tone(2200, 0, 0.13, 'sine', 0.11, 3950);
+        tone(3300, 0.02, 0.15, 'triangle', 0.07, 4600);
+        noise(0, 0.09, 6200, 3.0, 0.08, 'highpass');
+      },
+      scoopPop(step = 0) {
+        // Bouncy creamy ice cream scoop pop
+        const base = 310 + Math.min(step, 6) * 65;
+        tone(base, 0, 0.09, 'sine', 0.16, base * 1.65);
+        tone(base * 1.4, 0.045, 0.07, 'triangle', 0.08, base * 1.9);
+      },
+      meltDrip() {
+        // Subtle watery melt-drip warning tick
+        tone(760, 0, 0.07, 'sine', 0.08, 420);
+        tone(1120, 0.05, 0.06, 'sine', 0.05, 1380);
+      },
+      stirSwirl() {
+        // Wooden spoon pot stir swish
+        noise(0, 0.09, 1100, 1.3, 0.08, 'bandpass');
+        tone(240, 0, 0.07, 'sine', 0.06, 330);
+      },
+      tortillaFold() {
+        // Crisp tortilla fold / plancha press
+        noise(0, 0.08, 2400, 1.3, 0.09, 'bandpass');
+        tone(260, 0, 0.06, 'triangle', 0.1, 180);
       }
     };
   })();

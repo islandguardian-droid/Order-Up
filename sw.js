@@ -1,4 +1,4 @@
-const CACHE_NAME = 'order-up-buttercup-v1.1.0';
+const CACHE_NAME = 'order-up-buttercup-v1.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -49,8 +49,13 @@ function isCoreRequest(url) {
   );
 }
 
-function isDishAssetRequest(url) {
-  return url.pathname.includes('/assets/dishes/');
+function isLazyAssetRequest(url) {
+  const path = url.pathname;
+  return (
+    path.includes('/assets/dishes/') ||
+    path.includes('/assets/ingredients/') ||
+    path.includes('/assets/backdrops/')
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -76,8 +81,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Lazy cache-on-fetch for custom dish art under ./assets/dishes/*
-  if (isDishAssetRequest(url)) {
+  // Lazy cache-on-fetch for custom art under ./assets/dishes/*, ./assets/ingredients/*, and ./assets/backdrops/*
+  if (isLazyAssetRequest(url)) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;

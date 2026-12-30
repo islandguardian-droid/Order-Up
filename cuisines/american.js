@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — American Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — American Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -34,6 +34,7 @@
     tagline: 'Griddle grease, crispy edges & chrome-counter charm.',
     venues: ['Grease Wagon', 'Corner Counter', 'Chrome Diner', 'Prime Chophouse', 'The Gilded Grill'],
     heroDish: 'am_smash_burger',
+    secretBonusChance: 0.04,
     drinkFlavors: SODA_FLAVORS,
     customQuips: [
       'Extra crispy lace on that smash patty, Buttercup!',

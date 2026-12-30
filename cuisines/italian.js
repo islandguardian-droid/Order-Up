@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Italian Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — Italian Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -22,7 +22,7 @@
     name: 'Italian',
     emoji: '🍝',
     accent: '#B32828',
-    tagline: 'Slow-simmered red sauce, garlic butter & nonna pride.',
+    tagline: 'Al dente pasta, tableside Parm & nonna pride.',
     venues: ['Pasta Cart', 'Sub & Pasta Counter', 'Family Trattoria', 'Velvet Osteria', "La Cucina d'Oro"],
     heroDish: 'it_meatball_sub',
     drinkFlavors: SODA_FLAVORS,
@@ -37,8 +37,8 @@
         basePrice: 9, unlockCost: 0,
         steps: [
           { type: 'sweetspot', label: 'Toast Roll' },
-          { type: 'hold', label: 'Ladle Marinara' },
-          { type: 'build', label: 'Load Sub' }
+          { type: 'build', label: 'Load Sub' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Hoagie Roll', 'Meatballs', 'Marinara', 'Provolone', 'Basil'],
         allowedMods: [{ kind: 'EXTRA', item: 'Provolone' }, { kind: 'NO', item: 'Basil' }, { kind: 'EXTRA', item: 'Marinara' }],
@@ -48,9 +48,9 @@
         id: 'it_spaghetti', name: 'Spaghetti Marinara', cuisine: 'italian', type: 'main', tier: 2,
         basePrice: 12, unlockCost: 115,
         steps: [
-          { type: 'sweetspot', label: 'Boil Al Dente' },
-          { type: 'hold', label: 'Spoon Sauce' },
-          { type: 'build', label: 'Garnish Bowl' }
+          { type: 'stir', label: 'Stir Al Dente' },
+          { type: 'build', label: 'Garnish Bowl' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Pasta', 'Marinara', 'Parmesan', 'Basil'],
         allowedMods: [{ kind: 'EXTRA', item: 'Parmesan' }, { kind: 'NO', item: 'Basil' }, { kind: 'EXTRA', item: 'Meatballs' }],
@@ -62,7 +62,8 @@
         steps: [
           { type: 'tap', label: 'Pound Cutlet', taps: 5 },
           { type: 'sweetspot', label: 'Pan-Fry Crisp' },
-          { type: 'build', label: 'Top & Broil' }
+          { type: 'build', label: 'Top & Broil' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Breaded Chicken', 'Marinara', 'Mozzarella', 'Basil', 'Parmesan'],
         allowedMods: [{ kind: 'EXTRA', item: 'Mozzarella' }, { kind: 'NO', item: 'Basil' }, { kind: 'EXTRA', item: 'Marinara' }],
@@ -72,10 +73,10 @@
         id: 'it_carbonara', name: 'Creamy Carbonara', cuisine: 'italian', type: 'main', tier: 4,
         basePrice: 22, unlockCost: 530,
         steps: [
-          { type: 'tap', label: 'Whisk Silky', taps: 6 },
           { type: 'temp', label: 'Sear Pancetta' },
-          { type: 'hold', label: 'Emulsify Gloss' },
-          { type: 'build', label: 'Finish Pasta' }
+          { type: 'stir', label: 'Emulsify Al Dente' },
+          { type: 'build', label: 'Finish Pasta' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Pasta', 'Pancetta', 'Egg Yolk', 'Parmesan', 'Black Pepper'],
         allowedMods: [{ kind: 'EXTRA', item: 'Pancetta' }, { kind: 'EXTRA', item: 'Black Pepper' }, { kind: 'NO', item: 'Black Pepper' }],
@@ -86,9 +87,9 @@
         basePrice: 31, unlockCost: 960,
         steps: [
           { type: 'hold', label: 'Ladle Broth' },
-          { type: 'tap', label: 'Stir Constant', taps: 7 },
-          { type: 'temp', label: 'Truffle Sear' },
-          { type: 'build', label: 'Shave Truffle' }
+          { type: 'stir', label: 'Stir Risotto' },
+          { type: 'build', label: 'Shave Truffle' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Arborio Rice', 'Parmesan', 'Herb Butter', 'Truffle'],
         allowedMods: [{ kind: 'EXTRA', item: 'Truffle' }, { kind: 'EXTRA', item: 'Parmesan' }],
@@ -108,7 +109,10 @@
       {
         id: 'it_caesar_salad', name: 'Caesar Salad', cuisine: 'italian', type: 'side', tier: 2,
         basePrice: 7, unlockCost: 130,
-        steps: [{ type: 'tap', label: 'Toss Greens', taps: 5 }],
+        steps: [
+          { type: 'tap', label: 'Toss Greens', taps: 4 },
+          { type: 'saywhen', label: 'Say When! Parm' }
+        ],
         baseIngredients: ['Lettuce', 'Parmesan'],
         allowedMods: [{ kind: 'EXTRA', item: 'Parmesan' }],
         svgRecipe: { shape: 'bowl_side', bowl: '#FFFDF7', fill: '#4AA84B', accent: '#E5C07B', style: 'salad' }
@@ -184,8 +188,8 @@
         customerQuip: 'I hear the chef sears an off-menu Tuscan Bistecca back there… hook me up!',
         steps: [
           { type: 'temp', label: 'Bistecca Temp' },
-          { type: 'tap', label: 'Slice Tagliata', taps: 5 },
-          { type: 'build', label: 'Shave & Garnish' }
+          { type: 'build', label: 'Plate & Garnish' },
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Patty', 'Herb Butter', 'Parmesan', 'Basil', 'Sea Salt'],
         allowedMods: [{ kind: 'EXTRA', item: 'Parmesan' }, { kind: 'NO', item: 'Basil' }],
@@ -202,9 +206,9 @@
         hint: 'Unlock Spaghetti Marinara — foodies beg for creamy blush chili-oil pasta not printed on the board.',
         customerQuip: 'Don’t tell the other tables—whip me up that Spicy Vodka Rigatoni!',
         steps: [
-          { type: 'sweetspot', label: 'Al Dente Rigatoni' },
+          { type: 'stir', label: 'Al Dente Rigatoni' },
           { type: 'hold', label: 'Swirl Blush Sauce' },
-          { type: 'build', label: 'Finish Bowl' }
+          { type: 'saywhen', label: 'Say When! Parm' }
         ],
         baseIngredients: ['Pasta', 'Marinara', 'Parmesan', 'Basil', 'Chili Oil'],
         allowedMods: [{ kind: 'EXTRA', item: 'Chili Oil' }, { kind: 'EXTRA', item: 'Parmesan' }],

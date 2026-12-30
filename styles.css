@@ -1927,6 +1927,508 @@ button:disabled {
   transform: translateX(-50%) translateY(0);
 }
 
+/* ==========================================
+   v1.2.0 DYNAMIC 5-TIER BACKDROPS
+   ========================================== */
+.tier-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tier-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.tier-backdrop-img.loaded {
+  opacity: 1;
+}
+
+/* T1: Brushed Stainless-Steel Truck Ledge */
+.tier-backdrop[data-tier="1"] {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 2px, transparent 2px, transparent 6px),
+    linear-gradient(135deg, #CBD5E1 0%, #94A3B8 42%, #E2E8F0 65%, #94A3B8 100%);
+}
+/* T2: Classic Formica Diner Counter */
+.tier-backdrop[data-tier="2"] {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(217,119,6,0.14) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 72% 65%, rgba(14,165,233,0.14) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 50% 45%, #FFFBEB 0%, #F3E4C6 78%, #DFC8A0 100%);
+  background-size: 26px 26px, 32px 32px, 100% 100%;
+}
+/* T3: Warm Wood Joint Table */
+.tier-backdrop[data-tier="3"] {
+  background:
+    repeating-linear-gradient(12deg, rgba(92,45,12,0.09) 0px, rgba(92,45,12,0.09) 4px, transparent 4px, transparent 14px),
+    linear-gradient(160deg, #C98B4B 0%, #A96B32 52%, #8A5020 100%);
+}
+/* T4: Dark Walnut Bistro */
+.tier-backdrop[data-tier="4"] {
+  background:
+    repeating-linear-gradient(8deg, rgba(255,215,150,0.05) 0px, rgba(255,215,150,0.05) 3px, transparent 3px, transparent 13px),
+    radial-gradient(circle at 50% 35%, #5C3A24 0%, #3A2216 65%, #23140D 100%);
+}
+/* T5: Crisp White Linen Tablecloth */
+.tier-backdrop[data-tier="5"] {
+  background:
+    repeating-linear-gradient(0deg, rgba(180,155,110,0.07) 0px, rgba(180,155,110,0.07) 1px, transparent 1px, transparent 8px),
+    repeating-linear-gradient(90deg, rgba(180,155,110,0.07) 0px, rgba(180,155,110,0.07) 1px, transparent 1px, transparent 8px),
+    radial-gradient(circle at 50% 45%, #FFFFFF 0%, #FAF6EE 76%, #EFE4CE 100%);
+}
+
+.cook-stage .stage-header,
+.cook-stage .stage-visual-wrap {
+  position: relative;
+  z-index: 2;
+}
+.cook-stage[data-tier="3"] .stage-dish-name,
+.cook-stage[data-tier="4"] .stage-dish-name {
+  color: #FFFDF7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.cook-stage[data-tier="4"] .stage-step-pill {
+  background: rgba(255, 253, 247, 0.9);
+  color: #23140D;
+}
+.cook-stage.sloppy-stage {
+  border-color: #DC2626;
+  box-shadow: inset 0 0 26px rgba(127, 29, 29, 0.25), var(--shadow-sm);
+}
+
+/* Transparent Plated Hero PNG Priority */
+.dish-visual .dish-svg-fallback {
+  position: relative;
+  z-index: 1;
+}
+.dish-visual img.dish-img.dish-img-png {
+  object-fit: contain;
+  padding: 5%;
+  filter: drop-shadow(0 4px 6px rgba(31, 25, 21, 0.28));
+}
+.dish-visual.is-reveal {
+  border-width: 2.5px;
+  border-color: rgba(255, 253, 247, 0.85);
+  box-shadow: 0 6px 18px rgba(24, 16, 10, 0.26);
+  animation: revealPop 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+@keyframes revealPop {
+  0% { transform: scale(0.86); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.dish-visual.is-sloppy .dish-svg-fallback,
+.dish-visual.is-sloppy img.dish-img {
+  filter: contrast(1.06) sepia(0.22) saturate(0.88);
+  transform: rotate(-5deg);
+}
+
+/* ==========================================
+   TRANSPARENT PNG INGREDIENT STACKER
+   ========================================== */
+.ing-stack-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.ing-stack-item {
+  position: absolute;
+  width: 66%;
+  height: 28%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ing-stack-item.is-scoop {
+  width: 52%;
+  height: 36%;
+}
+.ing-stack-item.is-half {
+  width: 34%;
+  height: 34%;
+  transform: translate(-50%, -50%);
+}
+.ing-stack-item.drop-bounce {
+  animation: ingDropBounce 0.26s cubic-bezier(0.2, 1.4, 0.35, 1) forwards;
+}
+.ing-stack-item.sloppy-tilt {
+  transform: translateX(-42%) rotate(11deg) translateY(-2px);
+}
+.ing-stack-item.is-half.sloppy-tilt {
+  transform: translate(-45%, -50%) rotate(-14deg);
+}
+@keyframes ingDropBounce {
+  0% { opacity: 0.35; transform: translateX(-50%) translateY(-22px) scale(1.12); }
+  70% { opacity: 1; transform: translateX(-50%) translateY(3px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.ing-stack-item .ing-png {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  filter: drop-shadow(0 2px 3px rgba(31, 25, 21, 0.28));
+}
+.ing-stack-item .ing-png.loaded {
+  opacity: 1;
+}
+.ing-stack-item .ing-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ing-stack-item .ing-svg-fallback svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Parm Snow & Cut Line Overlays on Stage */
+.parm-snow-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #FFFDF0 0 2px, transparent 2.5px),
+    radial-gradient(circle, #FDE68A 0 1.8px, transparent 2.3px),
+    radial-gradient(circle, #FFF9DB 0 2.4px, transparent 2.8px);
+  background-size: 16px 16px, 22px 22px, 19px 19px;
+  background-position: 2px 4px, 9px 11px, 5px 2px;
+  border-radius: 14px;
+}
+.stage-cut-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Reaction Visual Row + Compact 1:1 Dish Thumb */
+.reaction-visual-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 2px auto 8px;
+}
+.react-dish-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.reaction-bonus-pill {
+  display: inline-block;
+  background: linear-gradient(90deg, #0284C7, #0EA5E9);
+  color: #FFFDF7;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+/* Ice Cream Live Melt Clock Bar */
+.melt-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.melt-bar {
+  flex: 1;
+  height: 7px;
+  background: #E0F2FE;
+  border: 1px solid #BAE6FD;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.melt-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.12s linear;
+}
+.melt-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 900;
+  min-width: 82px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* New Ticket Mod Badges & Menu Step Tags */
+.step-tag.tag-spin {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+.mod-badge.bake { background: #C2410C; color: #FFF7ED; }
+.mod-badge.half { background: #7C2D12; color: #FEF3C7; }
+.mod-badge.slice { background: #B45309; color: #FEF3C7; }
+.mod-badge.ramen { background: #991B1B; color: #FEE2E2; }
+.mod-badge.scoop { background: #BE185D; color: #FCE7F3; }
+
+/* Pizza Half-and-Half Toggle */
+.half-zone-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.half-zone-btn {
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FDE68A;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.half-zone-btn.active {
+  background: #F59E0B;
+  color: #241604;
+  border-color: #FEF3C7;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+}
+.half-tag {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #334155;
+  color: #F8FAFC;
+  flex-shrink: 0;
+}
+.half-tag.half-left { background: #2563EB; }
+.half-tag.half-right { background: #DB2777; }
+.half-tag.half-whole { background: #0F766E; }
+
+/* Pizza Brick-Oven 3-Band Gauge */
+.bake-band {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #241604;
+  border-right: 1px solid rgba(0, 0, 0, 0.22);
+  opacity: 0.76;
+}
+.bake-band.bake-band-0 { background: #FDE68A; }
+.bake-band.bake-band-1 { background: #F59E0B; }
+.bake-band.bake-band-2 { background: #C2410C; color: #FFF7ED; }
+.bake-band.is-target {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2.5px #22C55E;
+}
+
+/* Pizza Swipe-to-Slice & Japanese Precision Knife Board */
+.slice-pad-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.slice-board,
+.knife-board {
+  position: relative;
+  width: 112px;
+  height: 104px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px dashed rgba(253, 224, 71, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.knife-board {
+  border-color: rgba(56, 189, 248, 0.7);
+}
+.slice-svg {
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+}
+.slice-board-hint {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #FDE68A;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+}
+.slice-side-actions {
+  flex: 1;
+  display: flex;
+}
+.slice-tap-btn,
+.knife-tap-btn {
+  width: 100%;
+  min-height: 82px;
+}
+.knife-tap-btn {
+  background: linear-gradient(180deg, #0284C7 0%, #0369A1 100%);
+  color: #F0F9FF;
+}
+
+/* Dual QTE Row (Stir + Pull, Say When + Stop, Taco Pinch) */
+.dual-qte-row {
+  display: flex;
+  gap: 8px;
+}
+.dual-qte-row .qte-big-pad {
+  flex: 1;
+  min-height: 76px;
+}
+.pull-aldente-btn {
+  background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
+  color: #FFFDF7;
+}
+.when-bubble {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FEF3C7;
+  font-size: 0.76rem;
+  font-weight: 900;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.when-bubble.active-when {
+  background: #DC2626;
+  color: #FEF08A;
+  transform: scale(1.1);
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.7);
+}
+.saywhen-fill {
+  background: linear-gradient(90deg, #FEF08A, #FACC15);
+}
+.saywhen-stop-btn {
+  background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
+  color: #FFFDF7;
+}
+
+/* Mexican Salsa Heat Dial & Fold Sequence */
+.salsa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.salsa-ladle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2.5px solid var(--salsa-col);
+  background: var(--salsa-bg);
+  color: var(--salsa-ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.salsa-ladle-btn:active {
+  transform: scale(0.96);
+}
+.fold-seq-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.fold-dir-btn {
+  min-height: 76px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #F8FAFC;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.fold-dir-btn.active {
+  background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+  color: #241604;
+  border-color: #FEF3C7;
+  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.45);
+}
+.fold-dir-btn.done,
+.fold-pinch-btn.done {
+  background: #15803D;
+  color: #FFFDF7;
+  border-color: #86EFAC;
+}
+
+/* Ice Cream Scoop Tower Blueprint & Swirl Danger Cap */
+.scoop-blueprint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+.scoop-step-chip {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
+}
+.scoop-step-chip.current {
+  background: #F472B6;
+  color: #241604;
+}
+.scoop-step-chip.done {
+  background: #15803D;
+  color: #FFFDF7;
+}
+.scoop-arrow {
+  color: #94A3B8;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+.swirl-danger-cap {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 9%;
+  background: repeating-linear-gradient(45deg, #DC2626, #DC2626 4px, #7F1D1D 4px, #7F1D1D 8px);
+  z-index: 1;
+}
+.swirl-fill {
+  background: linear-gradient(90deg, #FBCFE8, #F472B6);
+}
+
 @media (max-height: 700px) {
   .qte-zone { min-height: 158px; padding: 9px; gap: 6px; }
   .qte-big-pad, .qte-serve-pad { min-height: 72px; }

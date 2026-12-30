@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Mexican Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — Mexican Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -17,7 +17,7 @@
     name: 'Mexican',
     emoji: '🌮',
     accent: '#CF431C',
-    tagline: 'Charred tortillas, fresh lime & fiery cantina spice.',
+    tagline: 'Charred tortillas, salsa heat dials & crisp cantina folds.',
     venues: ['Taco Cart', 'Street Taqueria', 'Neon Cantina', 'Casa Cocina', 'Mezcaleria Cinco'],
     heroDish: 'mx_street_tacos',
     drinkFlavors: AGUA_FLAVORS,
@@ -31,9 +31,9 @@
         id: 'mx_street_tacos', name: 'Street Tacos', cuisine: 'mexican', type: 'main', tier: 1,
         basePrice: 8, unlockCost: 0,
         steps: [
-          { type: 'tap', label: 'Chop Asada', taps: 5 },
-          { type: 'sweetspot', label: 'Char Tortilla' },
-          { type: 'build', label: 'Top Tacos' }
+          { type: 'build', label: 'Top Tacos' },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
+          { type: 'fold', foldStyle: 'taco', label: 'Pinch Fold Tacos' }
         ],
         baseIngredients: ['Tortilla', 'Carne Asada', 'Onions', 'Cilantro', 'Salsa'],
         allowedMods: [{ kind: 'NO', item: 'Onions' }, { kind: 'NO', item: 'Cilantro' }, { kind: 'EXTRA', item: 'Salsa' }],
@@ -43,8 +43,9 @@
         id: 'mx_quesadilla', name: 'Cheese Quesadilla', cuisine: 'mexican', type: 'main', tier: 2,
         basePrice: 11, unlockCost: 110,
         steps: [
-          { type: 'sweetspot', label: 'Toast Plancha' },
-          { type: 'build', label: 'Load & Fold' }
+          { type: 'build', label: 'Load Quesadilla' },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
+          { type: 'fold', foldStyle: 'quesadilla', label: 'Press & Sear' }
         ],
         baseIngredients: ['Tortilla', 'Cheese', 'Peppers', 'Sour Cream'],
         allowedMods: [{ kind: 'EXTRA', item: 'Cheese' }, { kind: 'NO', item: 'Sour Cream' }, { kind: 'EXTRA', item: 'Jalapeños' }],
@@ -54,9 +55,9 @@
         id: 'mx_burrito', name: 'Loaded Burrito', cuisine: 'mexican', type: 'main', tier: 3,
         basePrice: 15, unlockCost: 240,
         steps: [
-          { type: 'tap', label: 'Scoop Filling', taps: 5 },
           { type: 'build', label: 'Stuff Burrito' },
-          { type: 'sweetspot', label: 'Crisp Seam' }
+          { type: 'salsa', label: 'Salsa Heat Dial' },
+          { type: 'fold', foldStyle: 'burrito', label: 'Fold & Roll Burrito' }
         ],
         baseIngredients: ['Tortilla', 'Carne Asada', 'Rice', 'Beans', 'Guac'],
         allowedMods: [{ kind: 'NO', item: 'Beans' }, { kind: 'EXTRA', item: 'Guac' }, { kind: 'EXTRA', item: 'Cheese' }],
@@ -66,9 +67,8 @@
         id: 'mx_enchiladas', name: 'Enchiladas Rojas', cuisine: 'mexican', type: 'main', tier: 4,
         basePrice: 21, unlockCost: 520,
         steps: [
-          { type: 'tap', label: 'Roll Tortillas', taps: 5 },
-          { type: 'hold', label: 'Ladle Roja' },
-          { type: 'sweetspot', label: 'Broil Melt' },
+          { type: 'fold', foldStyle: 'burrito', label: 'Roll Enchiladas' },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
           { type: 'build', label: 'Finish Dish' }
         ],
         baseIngredients: ['Tortilla', 'Roja Sauce', 'Cheese', 'Crema', 'Onions'],
@@ -79,9 +79,8 @@
         id: 'mx_fajitas', name: 'Sizzling Fajita Platter', cuisine: 'mexican', type: 'main', tier: 5, unlockTier: 4,
         basePrice: 30, unlockCost: 950,
         steps: [
-          { type: 'tap', label: 'Slice Peppers', taps: 6 },
           { type: 'temp', label: 'Skillet Temp' },
-          { type: 'hold', label: 'Lime & Smoke' },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
           { type: 'build', label: 'Plate Platter' }
         ],
         baseIngredients: ['Carne Asada', 'Peppers', 'Onions', 'Guac', 'Tortilla'],
@@ -93,7 +92,7 @@
         basePrice: 5, unlockCost: 55,
         steps: [
           { type: 'sweetspot', label: 'Char Corn' },
-          { type: 'tap', label: 'Roll Cotija', taps: 4 }
+          { type: 'salsa', label: 'Chili Heat Dial' }
         ],
         baseIngredients: ['Crema', 'Cheese'],
         allowedMods: [{ kind: 'EXTRA', item: 'Chili Oil' }],
@@ -159,8 +158,8 @@
         customerQuip: 'Tell me you’ve got a secret pot of consomé for Quesabirria Dip! Hook me up!',
         steps: [
           { type: 'temp', label: 'Plancha Sear' },
-          { type: 'hold', label: 'Ladle Consomé' },
-          { type: 'build', label: 'Stuff Crispy Tacos' }
+          { type: 'salsa', label: 'Consomé Heat' },
+          { type: 'fold', foldStyle: 'taco', label: 'Pinch Crispy Tacos' }
         ],
         baseIngredients: ['Tortilla', 'Carne Asada', 'Cheese', 'Onions', 'Cilantro'],
         allowedMods: [{ kind: 'EXTRA', item: 'Cheese' }, { kind: 'NO', item: 'Cilantro' }],
@@ -178,7 +177,7 @@
         customerQuip: 'Shave that elote into a cup and drown it in chili oil—off-menu style!',
         steps: [
           { type: 'sweetspot', label: 'Blister Corn' },
-          { type: 'tap', label: 'Toss Spices', taps: 4 },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
           { type: 'build', label: 'Layer Cup' }
         ],
         baseIngredients: ['Crema', 'Cheese', 'Chili Oil', 'Cilantro'],
@@ -196,9 +195,9 @@
         hint: 'Unlock Loaded Burrito — beachgoers sneak crispy fries, guac, and sour cream right inside.',
         customerQuip: 'Yo chef! Stuff crispy potatoes & extra guac inside a Cali Burrito for me!',
         steps: [
-          { type: 'tap', label: 'Pack Fries & Asada', taps: 5 },
-          { type: 'build', label: 'Roll Monster Wrap' },
-          { type: 'sweetspot', label: 'Griddle Seal' }
+          { type: 'build', label: 'Pack Monster Wrap' },
+          { type: 'salsa', label: 'Salsa Heat Dial' },
+          { type: 'fold', foldStyle: 'burrito', label: 'Roll Cali Burrito' }
         ],
         baseIngredients: ['Tortilla', 'Carne Asada', 'Cheese', 'Guac', 'Sour Cream'],
         allowedMods: [{ kind: 'EXTRA', item: 'Guac' }, { kind: 'NO', item: 'Sour Cream' }],

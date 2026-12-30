@@ -1,11 +1,11 @@
-/* Order Up, Buttercup — Core Game Engine (v1.1.0)
+/* Order Up, Buttercup — Core Game Engine (v1.2.0)
  * Modular 20-cuisine registry, Slow-Burn Career Pacing, Visual Mod Badges,
- * Custom Drink QTE, 5-Band Temp Gauge, Off-Menu Secret Requests, and 1:1 JPG Asset Pipeline.
+ * Transparent PNG Ingredient Stacker, Dynamic 5-Tier Backdrops, and 6 Unique Cuisine Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.1.0';
+  const APP_VERSION = 'v1.2.0';
   const SAVE_KEY = 'order_up_buttercup_v1_save';
   const SHIFT_DURATION_SEC = 120;
   const MAX_UPGRADE_LEVEL = 10;
@@ -14,7 +14,10 @@
     unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
     uiClick() {}, chop() {}, pop() {}, iceClink() {}, sizzle() {}, sizzleRamp() {},
     pourTick() {}, sweetPerfect() {}, sweetGood() {}, sloppy() {}, bell() {},
-    cash() {}, secretChime() {}, critic() {}, upgrade() {}
+    cash() {}, secretChime() {}, critic() {}, upgrade() {},
+    pizzaSlice() {}, ovenCrackle() {}, cheeseGrate() {}, whenDing() {},
+    salsaSplash() {}, knifeShing() {}, scoopPop() {}, meltDrip() {},
+    stirSwirl() {}, tortillaFold() {}
   };
 
   /* =====================================================================
@@ -69,12 +72,12 @@
     },
     {
       id: 'heat', name: 'Steady Heat', icon: '🔥',
-      desc: 'Widens sweet-spot & 5-band Temp Gauge target zones (Lv 1-10).',
+      desc: 'Widens sweet-spot, oven crispness & 5-band Temp Gauge target zones (Lv 1-10).',
       costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
     },
     {
       id: 'spout', name: 'Precision Spout', icon: '🫗',
-      desc: 'Smoother pour control & wider Drink / Hold target bands (Lv 1-10).',
+      desc: 'Smoother pour control & wider Drink / Hold / Swirl target bands (Lv 1-10).',
       costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
     },
     {
@@ -104,15 +107,17 @@
     'Basil': '#2F9E44', 'Parmesan': '#FDE68A', 'Pasta': '#F3C669', 'Breaded Chicken': '#D9822B',
     'Pancetta': '#B93838', 'Egg Yolk': '#F59E0B', 'Black Pepper': '#334155', 'Truffle': '#3F2E26',
     'Arborio Rice': '#FEF9E7', 'Dough': '#F2D6A7', 'Mozzarella': '#FFFDF0', 'Pepperoni': '#C42021',
-    'Sausage': '#7A3E2D', 'Ricotta': '#FFFDF7', 'Arugula': '#2D8A4E', 'Seasoned Rice': '#FFFDF5',
-    'Nori': '#1F362B', 'Salmon': '#FA8072', 'Umeboshi': '#DC2626', 'Chicken Skewer': '#B45309',
-    'Tare Glaze': '#5C2C16', 'Scallions': '#22C55E', 'Pork Katsu': '#D97706', 'Curry Sauce': '#92400E',
-    'Noodles': '#F6D365', 'Chashu Pork': '#9A4A35', 'Soft Egg': '#FBBF24', 'Tuna': '#E11D48',
-    'Tamago': '#FACC15', 'Wasabi': '#65A30D', 'Waffle Cone': '#D99445', 'Vanilla Swirl': '#FFF9E8',
+    'Mushrooms': '#A1887F', 'Sausage': '#7A3E2D', 'Ricotta': '#FFFDF7', 'Arugula': '#2D8A4E',
+    'Seasoned Rice': '#FFFDF5', 'Nori': '#1F362B', 'Salmon': '#FA8072', 'Umeboshi': '#DC2626',
+    'Chicken Skewer': '#B45309', 'Tare Glaze': '#5C2C16', 'Scallions': '#22C55E',
+    'Pork Katsu': '#D97706', 'Curry Sauce': '#92400E', 'Noodles': '#F6D365', 'Chashu Pork': '#9A4A35',
+    'Soft Egg': '#FBBF24', 'Tuna': '#E11D48', 'Tamago': '#FACC15', 'Wasabi': '#65A30D',
+    'Waffle Cone': '#D99445', 'Vanilla Swirl': '#FFF9E8', 'Vanilla Scoop': '#FFF9E8',
     'Sprinkles': '#EC4899', 'Choc Dip': '#4A2511', 'Choc Scoop': '#6B3E26', 'Berry Scoop': '#E11D48',
-    'Banana': '#FDE047', 'Hot Fudge': '#3E1F14', 'Whipped Cream': '#FFFFFF', 'Nuts': '#B47B44',
-    'Cherry': '#DC2626', 'Warm Brownie': '#452315', 'Pistachio': '#84CC16', 'Stracciatella': '#E2E8F0',
-    'Wafer': '#D9A05B', 'Spicy Mayo': '#F97316', 'Jalapeños': '#16A34A', 'Chili Oil': '#DC2626'
+    'Mint Chip': '#6EE7B7', 'Banana': '#FDE047', 'Hot Fudge': '#3E1F14', 'Whipped Cream': '#FFFFFF',
+    'Nuts': '#B47B44', 'Cherry': '#DC2626', 'Warm Brownie': '#452315', 'Pistachio': '#84CC16',
+    'Stracciatella': '#E2E8F0', 'Wafer': '#D9A05B', 'Spicy Mayo': '#F97316',
+    'Jalapeños': '#16A34A', 'Chili Oil': '#DC2626'
   };
 
   const TEMP_BANDS = [
@@ -122,6 +127,21 @@
     { name: 'Med-Well', short: 'Med-W' },
     { name: 'Well Done', short: 'Well' }
   ];
+
+  const BAKE_BANDS = [
+    { name: 'Light Bake', short: 'Light', color: '#FDE68A' },
+    { name: 'Golden', short: 'Golden', color: '#F59E0B' },
+    { name: 'Crispy Well-Done', short: 'Crispy', color: '#C2410C' }
+  ];
+
+  const SALSA_LEVELS = [
+    { id: 'mild', name: 'Mild Verde', icon: '🌶️', color: '#16A34A', bg: '#DCFCE7', ink: '#14532D' },
+    { id: 'medium', name: 'Medium Roja', icon: '🌶️🌶️', color: '#D97706', bg: '#FEF3C7', ink: '#78350F' },
+    { id: 'hot', name: 'Hot Habanero', icon: '🔥', color: '#EA580C', bg: '#FFEDD5', ink: '#7C2D12' },
+    { id: 'diablo', name: 'Diablo', icon: '💀🔥', color: '#DC2626', bg: '#FEE2E2', ink: '#7F1D1D' }
+  ];
+
+  const NOODLE_FIRMNESS = ['Soft', 'Regular', 'Firm'];
 
   const ICE_OPTIONS = ['No Ice', 'Reg Ice', 'Extra Ice'];
   const WHIP_OPTIONS = ['No Whip', 'Reg Whip', 'Extra Whip'];
@@ -139,7 +159,24 @@
     drink_overflow: 'Foam Volcano',
     drink_underfill: 'Half-Empty Cup',
     temp_under: 'Still Mooing!',
-    temp_over: 'Hockey Puck'
+    temp_over: 'Hockey Puck',
+    half_wrong: 'Wrong Half!',
+    bake_under: 'Doughy Pie',
+    bake_burnt: 'Coal Crust',
+    slice_messy: 'Wild Cuts',
+    stir_under: 'Crunchy Pasta',
+    stir_over: 'Mushy Pot',
+    saywhen_snowdrift: 'Parm Avalanche',
+    salsa_diablo: 'Diablo Burn!',
+    salsa_wrong: 'Wrong Heat',
+    fold_messy: 'Burrito Blowout',
+    knife_shred: 'Shredded Cuts',
+    ramen_firmness: 'Wrong Noodles',
+    ramen_broth: 'Broth Spill',
+    scoop_order: 'Wrong Scoop Order',
+    ice_melted: 'Melted Soup!',
+    swirl_erupt: 'Foam Eruption',
+    swirl_flat: 'Tiny Swirl'
   };
 
   const SPECIFIC_ROASTS = {
@@ -183,6 +220,74 @@
     build_wrong: [
       'I literally crossed that ingredient out—and you put it right on top!',
       'Guess my "NO" request was treated as a polite suggestion, huh?'
+    ],
+    half_wrong: [
+      'Half-and-half means SEPARATE halves, Buttercup! Now my friend and I have to negotiate!',
+      'You put my toppings on the wrong half of the pie! Pizza diplomacy is in shambles!'
+    ],
+    bake_under: [
+      'This crust is still thinking about becoming bread, chef!',
+      'Floppy dough alert—did the brick oven take a coffee break?'
+    ],
+    bake_burnt: [
+      'That brick oven turned my crust into Pompeii!',
+      'Whoa, extra leopard char… more like total solar eclipse!'
+    ],
+    slice_messy: [
+      'Did a toddler cut this pie? One slice is the size of a steering wheel!',
+      'Picasso-style pizza slices! Bold geometry, Buttercup!'
+    ],
+    stir_under: [
+      'Crunchy pasta?! Did you boil this in thoughts and prayers?',
+      'That’s not al dente, chef—that’s a dental hazard!'
+    ],
+    stir_over: [
+      'Mushy pasta soup! Nonna just felt a disturbance in the force!',
+      'Over-stirred to smithereens—still smells good though!'
+    ],
+    saywhen_snowdrift: [
+      'Whoa, did it snow in Tuscany?! I can’t even find my pasta under this cheese drift!',
+      'I yelled WHEN three snowstorms ago, Buttercup! Need a shovel for this Parm!'
+    ],
+    salsa_diablo: [
+      'MY MOUTH IS ON FIRE!! I asked for Mild Verde, call the fire department!',
+      'DIABLO?! Are you trying to launch me into orbit, chef?! Water!!'
+    ],
+    salsa_wrong: [
+      'Wrong salsa heat, Buttercup—my tastebuds were NOT briefed on this plot twist!',
+      'Definitely not the chili level on my ticket, cheeky chef!'
+    ],
+    fold_messy: [
+      'Burrito blowout!! Beans and guac are making a break for the door!',
+      'That tortilla fold surrendered immediately—grab me a fork!'
+    ],
+    knife_shred: [
+      'Shredded the toro! Treat that sashimi with zen precision, chef!',
+      'Whoa—did you slice this with a butter knife in the dark?'
+    ],
+    ramen_firmness: [
+      'Wrong noodle firmness! A ramen purist knows on the very first slurp!',
+      'I asked for my exact noodle texture, Buttercup—still slurping it though!'
+    ],
+    ramen_broth: [
+      'Broth tsunami across the cedar counter! Grab a towel!',
+      'My ramen bowl is either a drought or a flood—wild ladle work!'
+    ],
+    scoop_order: [
+      'I said that flavor on the BOTTOM! My cone architecture is ruined!',
+      'Wrong scoop order, Buttercup! Every true ice-cream pro eats bottom-to-top!'
+    ],
+    ice_melted: [
+      'Nice warm soup cone, chef. Got a straw for this puddle?',
+      'It melted into a milkshake before it even reached the counter!'
+    ],
+    swirl_erupt: [
+      'Foam eruption!! That float went full volcano over the rim!',
+      'Sticky elbows guaranteed—that swirl towered straight into orbit!'
+    ],
+    swirl_flat: [
+      'Where’s the rest of my swirl, chef? That’s a thimble of soft-serve!',
+      'Mini swirl alert—I needed a real parlor peak!'
     ]
   };
 
@@ -536,6 +641,15 @@
     return String(str || '').trim().toLowerCase();
   }
 
+  function slugifyIngredient(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+  }
+
   function buildDishSVG(dish, opts = {}) {
     const r = dish.svgRecipe || { shape: 'burger' };
     const finished = opts.finished !== false;
@@ -545,12 +659,14 @@
     const hasFlaw = !!opts.flaw;
 
     const showSear = finished
-      || ((stepType === 'sweetspot' || stepType === 'temp') && progress > 0.25)
+      || ((stepType === 'sweetspot' || stepType === 'temp' || stepType === 'bake' || stepType === 'fold') && progress > 0.25)
       || (opts.stepIndex || 0) >= 1;
     const layerCount = finished ? 6 : Math.max(1, built.length + (opts.stepIndex || 0));
     const fillPct = finished
       ? 0.84
-      : ((stepType === 'hold' || stepType === 'drink') ? Math.max(0.08, Math.min(0.98, progress)) : 0.72);
+      : ((stepType === 'hold' || stepType === 'drink' || stepType === 'swirl_cap' || stepType === 'ramen_balance')
+          ? Math.max(0.08, Math.min(0.98, progress))
+          : 0.72);
     const tiltTransform = hasFlaw ? ' transform="rotate(-6 60 60)"' : '';
 
     let inner = '';
@@ -937,32 +1053,150 @@
     return `<svg viewBox="0 0 120 112" aria-hidden="true">${inner}</svg>`;
   }
 
+  function getDishTierForBackdrop(dish, opts) {
+    if (opts && opts.tier) return Math.min(5, Math.max(1, Number(opts.tier) || 1));
+    if (shift && shift.slot && (!dish || shift.cuisine.id === dish.cuisine)) {
+      return Math.min(5, Math.max(1, Number(shift.slot.tier) || 1));
+    }
+    if (typeof state !== 'undefined' && state && state.slots && dish && state.slots[dish.cuisine]) {
+      return Math.min(5, Math.max(1, Number(state.slots[dish.cuisine].tier) || 1));
+    }
+    return 1;
+  }
+
+  function renderTierBackdropHtml(tier, extraCls = '') {
+    const t = Math.min(5, Math.max(1, Number(tier) || 1));
+    const cls = extraCls ? `tier-backdrop ${extraCls}` : 'tier-backdrop';
+    return `<div class="${cls}" data-tier="${t}">` +
+      `<img class="tier-backdrop-img" src="./assets/backdrops/tier_${t}.jpg" alt="" loading="lazy" ` +
+      `onload="this.classList.add('loaded')" onerror="this.style.display='none';">` +
+      `</div>`;
+  }
+
+  function renderIngredientFallbackSVG(ingName, opts = {}) {
+    const color = ING_COLORS[ingName] || '#E6A21E';
+    const isScoop = !!opts.isScoop;
+    const isHalf = opts.half === 'left' || opts.half === 'right';
+    if (isScoop) {
+      return `<svg viewBox="0 0 64 44" aria-hidden="true">` +
+        `<ellipse cx="32" cy="28" rx="22" ry="13" fill="${color}" stroke="#3B1F16" stroke-width="2.4"/>` +
+        `<circle cx="32" cy="20" r="16" fill="${color}" stroke="#3B1F16" stroke-width="2.4"/>` +
+        `<path d="M22 14 Q28 9 36 12" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="3" stroke-linecap="round"/>` +
+        `</svg>`;
+    }
+    if (isHalf) {
+      return `<svg viewBox="0 0 48 48" aria-hidden="true">` +
+        `<circle cx="18" cy="18" r="7" fill="${color}" stroke="#3B1F16" stroke-width="2"/>` +
+        `<circle cx="30" cy="28" r="6.5" fill="${color}" stroke="#3B1F16" stroke-width="2"/>` +
+        `<circle cx="19" cy="34" r="5.5" fill="${color}" stroke="#3B1F16" stroke-width="2"/>` +
+        `</svg>`;
+    }
+    return `<svg viewBox="0 0 80 28" aria-hidden="true">` +
+      `<rect x="6" y="7" width="68" height="14" rx="7" fill="${color}" stroke="#3B1F16" stroke-width="2.4"/>` +
+      `<path d="M16 12 H64" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>` +
+      `</svg>`;
+  }
+
+  function renderIngredientStackOverlay(builtIngredients, opts = {}) {
+    if (!Array.isArray(builtIngredients) || builtIngredients.length === 0) return '';
+    const stepType = opts.stepType || '';
+    const isScoop = stepType === 'scoop_tower';
+    const isHalf = stepType === 'halfbuild';
+    const hasFlaw = !!opts.flaw;
+    const total = builtIngredients.length;
+
+    const itemsHtml = builtIngredients.map((entry, idx) => {
+      const ingName = typeof entry === 'string' ? entry : (entry && entry.name) || '';
+      const half = typeof entry === 'object' && entry ? (entry.half || 'whole') : 'whole';
+      const ingId = slugifyIngredient(ingName);
+      const isNewest = idx === total - 1;
+      const isTopSloppy = hasFlaw && idx >= Math.max(0, total - 2);
+
+      let posStyle = '';
+      if (isScoop) {
+        const bottomPct = Math.min(72, 18 + idx * 19);
+        posStyle = `bottom:${bottomPct}%;left:50%;z-index:${10 + idx};`;
+      } else if (isHalf) {
+        if (half === 'left') {
+          posStyle = `top:${26 + (idx % 3) * 14}%;left:32%;z-index:${10 + idx};`;
+        } else if (half === 'right') {
+          posStyle = `top:${26 + (idx % 3) * 14}%;left:68%;z-index:${10 + idx};`;
+        } else {
+          posStyle = `top:${30 + (idx % 3) * 10}%;left:50%;z-index:${10 + idx};`;
+        }
+      } else {
+        const bottomPct = Math.min(76, 14 + idx * 11);
+        posStyle = `bottom:${bottomPct}%;left:50%;z-index:${10 + idx};`;
+      }
+
+      const itemCls = [
+        'ing-stack-item',
+        isScoop ? 'is-scoop' : '',
+        isHalf ? `is-half half-${half}` : '',
+        isNewest ? 'drop-bounce' : '',
+        isTopSloppy ? 'sloppy-tilt' : ''
+      ].filter(Boolean).join(' ');
+
+      const fallbackSvg = renderIngredientFallbackSVG(ingName, { isScoop, half: isHalf ? half : 'whole' });
+      return `<div class="${itemCls}" style="${posStyle}" data-ing-slug="${escapeHtml(ingId)}">` +
+        `<img class="ing-png" src="./assets/ingredients/${encodeURIComponent(ingId)}.png" alt="${escapeHtml(ingName)}" ` +
+        `onload="this.classList.add('loaded');if(this.nextElementSibling)this.nextElementSibling.style.display='none';" ` +
+        `onerror="this.style.display='none';">` +
+        `<span class="ing-svg-fallback">${fallbackSvg}</span>` +
+        `</div>`;
+    }).join('');
+
+    return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''}">${itemsHtml}</div>`;
+  }
+
   /**
-   * 1:1 Custom JPG Asset Pipeline with flicker-free inline SVG fallback.
-   * - 'finished' mode: renders 1:1 <img src="./assets/dishes/<dishId>.jpg" loading="lazy">
-   *   stacked smoothly over inline SVG art so missing JPGs fail silently with zero flicker.
-   * - 'live' mode: renders live multi-layered SVG reflecting real-time cooking/pouring/stacking.
+   * Dynamic 5-Tier Backdrop + Transparent PNG / JPG / SVG Dish Visual Pipeline.
+   * - 'finished' mode: tries ./assets/dishes/<dishId>.png first (transparent plated hero),
+   *   falls back to ./assets/dishes/<dishId>.jpg, then falls back to finished inline SVG —
+   *   all sitting cleanly over the dynamic Tier 1-5 backdrop.
+   * - 'live' mode: renders live SVG + transparent PNG ingredient stacker (with SVG fallback)
+   *   and Serve It Sloppy tilt/char visuals.
    */
   function renderDishVisual(dishId, opts = {}) {
     const dish = DISH_MAP[dishId];
     if (!dish) return '';
     const size = opts.size || 68;
     const mode = opts.mode || 'finished';
-    const extraCls = dish.type === 'secret' && mode !== 'live' ? ' secret-frame' : '';
+    const tier = getDishTierForBackdrop(dish, opts);
+    const hasFlaw = !!opts.flaw;
+    const extraCls = (dish.type === 'secret' && mode !== 'live' ? ' secret-frame' : '')
+      + (hasFlaw ? ' is-sloppy' : '')
+      + (opts.reveal ? ' is-reveal' : '');
     const cls = (mode === 'live' ? 'dish-visual live-stage-vis' : 'dish-visual') + extraCls;
     const style = `width:${size}px;height:${size}px;`;
+    const backdropHtml = mode === 'live' ? '' : renderTierBackdropHtml(tier);
 
     if (mode === 'live') {
       const svg = buildDishSVG(dish, Object.assign({ finished: false }, opts));
-      return `<div class="${cls}" style="${style}"><div class="dish-svg-fallback">${svg}</div></div>`;
+      const stackHtml = (opts.stepType === 'build' || opts.stepType === 'halfbuild' || opts.stepType === 'scoop_tower')
+        ? renderIngredientStackOverlay(opts.builtIngredients, opts)
+        : '';
+      const parmSnowHtml = (opts.stepType === 'saywhen' && (opts.progress || 0) > 0.05)
+        ? `<div class="parm-snow-overlay" style="opacity:${Math.min(1, (opts.progress || 0) * 1.15).toFixed(2)}"></div>`
+        : '';
+      const cutLinesHtml = Array.isArray(opts.cutLines) && opts.cutLines.length > 0
+        ? `<svg class="stage-cut-overlay" viewBox="0 0 100 100" aria-hidden="true">${opts.cutLines.map((l) => `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#FFFDF7" stroke-width="2.6" stroke-linecap="round"/><line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#3B1F16" stroke-width="1.2" stroke-dasharray="3 2"/>`).join('')}</svg>`
+        : '';
+      return `<div class="${cls}" data-tier="${tier}" style="${style}">` +
+        `<div class="dish-svg-fallback">${svg}</div>` +
+        stackHtml + parmSnowHtml + cutLinesHtml +
+        `</div>`;
     }
 
     const svg = buildDishSVG(dish, { finished: true, flaw: opts.flaw });
-    const imgSrc = `./assets/dishes/${encodeURIComponent(dish.id)}.jpg`;
-    return `<div class="${cls}" style="${style}">` +
-      `<img class="dish-img" src="${imgSrc}" alt="${escapeHtml(dish.name)}" loading="lazy" ` +
+    const encId = encodeURIComponent(dish.id);
+    const pngSrc = `./assets/dishes/${encId}.png`;
+    const jpgSrc = `./assets/dishes/${encId}.jpg`;
+    return `<div class="${cls}" data-tier="${tier}" style="${style}">` +
+      backdropHtml +
+      `<img class="dish-img dish-img-png" src="${pngSrc}" data-fallback-jpg="${jpgSrc}" alt="${escapeHtml(dish.name)}" loading="lazy" ` +
       `onload="this.classList.add('loaded')" ` +
-      `onerror="this.style.display='none';">` +
+      `onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.classList.remove('dish-img-png');this.src=this.dataset.fallbackJpg;}else{this.style.display='none';}">` +
       `<div class="dish-svg-fallback">${svg}</div>` +
       `</div>`;
   }
@@ -1381,10 +1615,26 @@
     `;
   }
 
+  const STEP_TAG_META = {
+    temp: { cls: 'step-tag tag-temp', label: 'temp' },
+    drink: { cls: 'step-tag tag-drink', label: 'drink' },
+    halfbuild: { cls: 'step-tag tag-spin', label: '½ & ½' },
+    bake: { cls: 'step-tag tag-temp', label: 'oven' },
+    slice: { cls: 'step-tag tag-spin', label: 'slice' },
+    stir: { cls: 'step-tag tag-spin', label: 'al dente' },
+    saywhen: { cls: 'step-tag tag-spin', label: 'say when!' },
+    salsa: { cls: 'step-tag tag-temp', label: 'salsa heat' },
+    fold: { cls: 'step-tag tag-spin', label: 'fold' },
+    slice_precision: { cls: 'step-tag tag-spin', label: 'knife cut' },
+    ramen_balance: { cls: 'step-tag tag-drink', label: 'ramen' },
+    scoop_tower: { cls: 'step-tag tag-spin', label: 'scoop order' },
+    swirl_cap: { cls: 'step-tag tag-drink', label: 'swirl cap' }
+  };
+
   function renderStepTags(steps) {
     return steps.map((s) => {
-      const cls = s.type === 'temp' ? 'step-tag tag-temp' : s.type === 'drink' ? 'step-tag tag-drink' : 'step-tag';
-      return `<span class="${cls}">${escapeHtml(s.type)}</span>`;
+      const m = STEP_TAG_META[s.type] || { cls: 'step-tag', label: s.type };
+      return `<span class="${m.cls}">${escapeHtml(m.label)}</span>`;
     }).join('');
   }
 
@@ -1575,11 +1825,17 @@
       const maxed = lv >= MAX_UPGRADE_LEVEL;
       const cost = maxed ? 0 : g.costs[lv - 1];
       const pips = pipIndices.map((i) => `<span class="pip ${i <= lv ? 'filled' : ''}"></span>`).join('');
+      const isIceCreamLamp = g.id === 'lamp' && cuisine.id === 'icecream';
+      const gIcon = isIceCreamLamp ? '❄️' : g.icon;
+      const gName = isIceCreamLamp ? 'Deep Freezer' : g.name;
+      const gDesc = isIceCreamLamp
+        ? 'Slows Ice Cream melt clock & customer patience decay (Lv 1-10).'
+        : g.desc;
       return `
         <div class="upgrade-row">
           <div class="upgrade-info">
-            <div class="upgrade-name">${g.icon} ${g.name} <span class="muted">Lv ${lv}/${MAX_UPGRADE_LEVEL}</span></div>
-            <div class="upgrade-desc">${g.desc}</div>
+            <div class="upgrade-name">${gIcon} ${gName} <span class="muted">Lv ${lv}/${MAX_UPGRADE_LEVEL}</span></div>
+            <div class="upgrade-desc">${gDesc}</div>
             <div class="level-pips">${pips}</div>
           </div>
           <div>
@@ -1790,7 +2046,7 @@
 
     function makeOrderItem(dish, allowMod, isSecretOrder) {
       let mod = null;
-      const hasBuild = dish.steps.some((s) => s.type === 'build');
+      const hasBuild = dish.steps.some((s) => s.type === 'build' || s.type === 'halfbuild');
       if (allowMod && hasBuild && dish.allowedMods && dish.allowedMods.length > 0 && Math.random() < modChance) {
         mod = pickRandom(dish.allowedMods);
       }
@@ -1821,11 +2077,70 @@
         };
       }
 
+      // Pizza Half-and-Half order target
+      let halfOrder = null;
+      if (dish.steps.some((s) => s.type === 'halfbuild')) {
+        const baseWhole = ['Dough', 'Marinara', 'Mozzarella'].filter((ing) =>
+          dish.baseIngredients.some((b) => normalizeIng(b) === normalizeIng(ing))
+        );
+        if (baseWhole.length === 0) baseWhole.push('Dough', 'Mozzarella');
+        const pool = Array.isArray(dish.halfPool) && dish.halfPool.length >= 2
+          ? dish.halfPool.slice()
+          : ['Pepperoni', 'Mushrooms', 'Sausage', 'Bacon', 'Basil'];
+        const bannedNorm = (mod && mod.kind === 'NO') ? normalizeIng(mod.item) : '';
+        const usable = pool.filter((p) => normalizeIng(p) !== bannedNorm);
+        const left = pickRandom(usable.length > 0 ? usable : pool);
+        const rightChoices = (usable.length > 1 ? usable : pool).filter((p) => normalizeIng(p) !== normalizeIng(left));
+        const right = pickRandom(rightChoices.length > 0 ? rightChoices : ['Mushrooms']);
+        halfOrder = { whole: baseWhole, left, right };
+      }
+
+      // Pizza Brick-Oven Bake Crispness target
+      let bakeTargetIdx = null;
+      if (dish.steps.some((s) => s.type === 'bake')) {
+        bakeTargetIdx = pickRandom([0, 1, 2]);
+      }
+
+      // Pizza Slice Count target (4, 6, or 8 slices -> 2, 3, or 4 cuts)
+      let sliceCount = null;
+      if (dish.steps.some((s) => s.type === 'slice')) {
+        sliceCount = tier <= 2 ? pickRandom([4, 6]) : pickRandom([4, 6, 8]);
+      }
+
+      // Mexican Salsa Spice Level target
+      let salsaIdx = null;
+      if (dish.steps.some((s) => s.type === 'salsa')) {
+        salsaIdx = tier === 1 ? pickRandom([0, 1, 2]) : pickRandom([0, 1, 2, 3]);
+      }
+
+      // Japanese Ramen Noodle Firmness target
+      let ramenFirmness = null;
+      if (dish.steps.some((s) => s.type === 'ramen_balance')) {
+        ramenFirmness = pickRandom(NOODLE_FIRMNESS);
+      }
+
+      // Ice Cream Strict Bottom-to-Top Scoop Order
+      let scoopOrder = null;
+      if (dish.steps.some((s) => s.type === 'scoop_tower')) {
+        const pool = Array.isArray(dish.scoopPool) && dish.scoopPool.length >= 2
+          ? dish.scoopPool.slice()
+          : ['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop'];
+        const count = Math.min(pool.length, (dish.scoopCount || (tier >= 3 ? 3 : 2)));
+        const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+        scoopOrder = shuffled.slice(0, count);
+      }
+
       return {
         dish,
         mod,
         tempTargetIdx,
         drinkOrder,
+        halfOrder,
+        bakeTargetIdx,
+        sliceCount,
+        salsaIdx,
+        ramenFirmness,
+        scoopOrder,
         isSpecial: dish.id === slot.dailySpecialId,
         isSecret: !!isSecretOrder,
         quality: 'perfect',
@@ -1835,12 +2150,13 @@
       };
     }
 
-    // Off-Menu Secret Request roll (~14% at Tier 2+ for non-critic tickets)
+    // Off-Menu Secret Request roll (~14% base, +4% bonus for American Diner Hacks)
     let isSecretTicket = false;
     let secretDish = null;
     if (!isCritic && tier >= 2) {
       const eligible = getEligibleSecrets(cuisine, slot);
-      if (eligible.length > 0 && Math.random() < 0.14) {
+      const secretRollChance = 0.14 + (cuisine.secretBonusChance || 0);
+      if (eligible.length > 0 && Math.random() < secretRollChance) {
         // Gently favor undiscovered secrets so players can complete their ledger
         const unfound = eligible.filter((s) => !(slot.secretMenuFound || []).includes(s.id));
         secretDish = (unfound.length > 0 && Math.random() < 0.72) ? pickRandom(unfound) : pickRandom(eligible);
@@ -1894,6 +2210,9 @@
       quip = pickRandom(cuisine.customQuips);
     }
 
+    // Ice Cream Live Melt Clock duration (slowed by Deep Freezer / lamp gear Lv 1-10)
+    const meltDurationSec = (23 + totalSteps * 2.4) * (1 + (slot.gear.lamp - 1) * 0.09);
+
     return {
       isCritic,
       isSecret: isSecretTicket,
@@ -1909,10 +2228,47 @@
       phase: 'cook',
       maxPatience,
       patience: maxPatience,
+      melt: 0,
+      meltActive: false,
+      meltedSloppy: false,
+      meltDurationSec,
+      lastMeltTickSound: 0,
       mistakes: 0,
       flaws: [],
       flawKeys: []
     };
+  }
+
+  function armStepGuard(ms = 320) {
+    if (shift) shift.stepGuardUntil = performance.now() + ms;
+  }
+
+  function isStepGuarded() {
+    return !!(shift && performance.now() < (shift.stepGuardUntil || 0));
+  }
+
+  function syncStageBackdrop(tier, isSloppy = false) {
+    const t = Math.min(5, Math.max(1, Number(tier) || 1));
+    const stage = document.getElementById('shift-cook-stage');
+    if (stage) {
+      stage.setAttribute('data-tier', String(t));
+      stage.classList.toggle('sloppy-stage', !!isSloppy);
+    }
+    const bgEl = document.getElementById('stage-tier-backdrop');
+    if (bgEl && bgEl.getAttribute('data-rendered-tier') !== String(t)) {
+      bgEl.setAttribute('data-tier', String(t));
+      bgEl.setAttribute('data-rendered-tier', String(t));
+      bgEl.innerHTML = `<img class="tier-backdrop-img" src="./assets/backdrops/tier_${t}.jpg" alt="" loading="lazy" onload="this.classList.add('loaded')" onerror="this.style.display='none';">`;
+    }
+  }
+
+  function getStreakBonusPct() {
+    if (!shift || shift.streak <= 0) return 0;
+    const isJapanese = shift.cuisine && shift.cuisine.id === 'japanese';
+    const omakaseBonus = (isJapanese && shift.streak >= 5) ? 15 : 0;
+    const cap = isJapanese ? 115 : 100;
+    const expBonus = shift.slot.helpers.expediter ? 15 : 0;
+    return Math.min(cap, shift.streak * 10 + expBonus + omakaseBonus);
   }
 
   function startShift() {
@@ -1931,6 +2287,7 @@
       lastTicketMode: false,
       paused: false,
       reacting: false,
+      stepGuardUntil: 0,
       rafId: null,
       lastTs: 0,
       streak: 0,
@@ -1958,6 +2315,7 @@
     document.getElementById('shift-reaction-banner').classList.remove('active');
     document.getElementById('modal-pause').classList.remove('active');
     document.getElementById('modal-receipt').classList.remove('active');
+    syncStageBackdrop(slot.tier, false);
 
     showScreen('screen-shift');
     spawnNextTicket();
@@ -1981,6 +2339,7 @@
       summonCritic,
       summonCritic ? shift.criticInfo.critic : null
     );
+    syncStageBackdrop(shift.slot.tier, false);
     if (summonCritic) {
       SFX.critic();
       showToast(`⭐ Food Critic ${shift.criticInfo.critic.name} arrived!`);
@@ -2027,6 +2386,26 @@
       const tempHtml = it.tempTargetIdx !== null && it.tempTargetIdx !== undefined
         ? `<span class="mod-badge temp">🔥 ${escapeHtml(TEMP_BANDS[it.tempTargetIdx].name)}</span>`
         : '';
+      const bakeHtml = it.bakeTargetIdx !== null && it.bakeTargetIdx !== undefined
+        ? `<span class="mod-badge bake">🔥 ${escapeHtml(BAKE_BANDS[it.bakeTargetIdx].name)}</span>`
+        : '';
+      const halfHtml = it.halfOrder
+        ? `<span class="mod-badge half">◐ L:${escapeHtml(it.halfOrder.left)} · R:${escapeHtml(it.halfOrder.right)}</span>`
+        : '';
+      const sliceHtml = it.sliceCount
+        ? `<span class="mod-badge slice">🍕 ${it.sliceCount} Slices</span>`
+        : '';
+      let salsaHtml = '';
+      if (it.salsaIdx !== null && it.salsaIdx !== undefined) {
+        const sl = SALSA_LEVELS[it.salsaIdx];
+        salsaHtml = `<span class="mod-badge salsa salsa-${sl.id}" style="background:${sl.color};color:#FFFDF7;">${sl.icon} ${escapeHtml(sl.name)}</span>`;
+      }
+      const ramenHtml = it.ramenFirmness
+        ? `<span class="mod-badge ramen">🍜 ${escapeHtml(it.ramenFirmness)}</span>`
+        : '';
+      const scoopHtml = Array.isArray(it.scoopOrder) && it.scoopOrder.length > 0
+        ? `<span class="mod-badge scoop">🍦 ${it.scoopOrder.map((s, i) => `${i + 1}.${escapeHtml(s.replace(/ Scoop| Swirl/g, ''))}`).join(' → ')}</span>`
+        : '';
       let drinkHtml = '';
       if (it.drinkOrder) {
         const parts = [];
@@ -2036,7 +2415,7 @@
       }
       const specHtml = it.isSpecial ? '<span class="mod-badge special">★ SPEC</span>' : '';
       const secHtml = it.isSecret ? '<span class="mod-badge secret">🔮 +50%</span>' : '';
-      return `<span class="${cls}">${prefix}${escapeHtml(it.dish.name)}</span>${tempHtml}${drinkHtml}${modHtml}${specHtml}${secHtml}`;
+      return `<span class="${cls}">${prefix}${escapeHtml(it.dish.name)}</span>${tempHtml}${bakeHtml}${halfHtml}${sliceHtml}${salsaHtml}${ramenHtml}${scoopHtml}${drinkHtml}${modHtml}${specHtml}${secHtml}`;
     }).join('');
 
     updateShiftHud();
@@ -2057,8 +2436,11 @@
     }
     const earned = Math.round(shift.baseCash + shift.tipCash + shift.specialBonusCash + shift.secretBonusCash);
     document.getElementById('shift-cash').textContent = `$${earned}`;
-    const streakBonusPct = Math.min(100, shift.streak * 10 + (shift.slot.helpers.expediter && shift.streak > 0 ? 15 : 0));
-    document.getElementById('shift-streak').textContent = shift.streak > 0 ? `🔥 ${shift.streak} (+${streakBonusPct}%)` : '🔥 0';
+    const streakBonusPct = getStreakBonusPct();
+    const omakaseStar = (shift.cuisine && shift.cuisine.id === 'japanese' && shift.streak >= 5) ? ' ✨' : '';
+    document.getElementById('shift-streak').textContent = shift.streak > 0
+      ? `🔥 ${shift.streak} (+${streakBonusPct}%${omakaseStar})`
+      : '🔥 0';
 
     if (shift.ticket) {
       const ratio = Math.max(0, Math.min(1, shift.ticket.patience / shift.ticket.maxPatience));
@@ -2069,6 +2451,41 @@
       fill.style.backgroundColor = pt.color;
       lbl.textContent = `${pt.name} ${pt.mult.toFixed(1)}×`;
       lbl.style.color = pt.textColor;
+
+      // Ice Cream Live Melt Clock HUD
+      const meltWrap = document.getElementById('shift-melt-wrap');
+      if (meltWrap) {
+        const isIceCream = shift.cuisine && shift.cuisine.id === 'icecream';
+        meltWrap.style.display = isIceCream ? 'flex' : 'none';
+        if (isIceCream) {
+          const mPct = Math.round(Math.max(0, Math.min(1, shift.ticket.melt || 0)) * 100);
+          const mFill = document.getElementById('shift-melt-fill');
+          const mLbl = document.getElementById('shift-melt-label');
+          if (mFill) {
+            mFill.style.width = `${mPct}%`;
+            mFill.style.background = mPct < 50
+              ? 'linear-gradient(90deg, #38BDF8, #0EA5E9)'
+              : mPct < 80
+                ? 'linear-gradient(90deg, #0EA5E9, #F59E0B)'
+                : 'linear-gradient(90deg, #F59E0B, #DC2626)';
+          }
+          if (mLbl) {
+            if (!shift.ticket.meltActive) {
+              mLbl.textContent = '❄️ CHILLED';
+              mLbl.style.color = '#0284C7';
+            } else if (mPct < 50) {
+              mLbl.textContent = `❄️ FRESH ${mPct}%`;
+              mLbl.style.color = '#0369A1';
+            } else if (mPct < 100) {
+              mLbl.textContent = `💧 MELTING ${mPct}%`;
+              mLbl.style.color = '#C2410C';
+            } else {
+              mLbl.textContent = '🫠 PUDDLE!';
+              mLbl.style.color = '#DC2626';
+            }
+          }
+        }
+      }
     }
   }
 
@@ -2082,16 +2499,19 @@
 
   function triggerSloppyMistake(flawKey) {
     const t = shift.ticket;
-    const item = t.items[t.itemIdx];
+    const item = t.items[Math.min(t.itemIdx, t.items.length - 1)];
     const tag = FLAW_TAGS[flawKey] || 'Sloppy!';
     SFX.sloppy();
     t.mistakes++;
     t.flaws.push(tag);
     t.flawKeys.push(flawKey);
-    item.quality = 'sloppy';
-    item.flaw = tag;
-    item.flawKey = flawKey;
+    if (item) {
+      item.quality = 'sloppy';
+      item.flaw = tag;
+      item.flawKey = flawKey;
+    }
     shift.streak = 0;
+    syncStageBackdrop(shift.slot.tier, true);
     updateShiftHud();
 
     const card = document.getElementById('shift-ticket-card');
@@ -2117,16 +2537,32 @@
     return ranges;
   }
 
+  function computeBakeBandRanges(targetIdx, heatLv) {
+    const targetW = 0.34 + (heatLv - 1) * 0.016; // 34% -> 48.4%
+    const otherW = (1.0 - targetW) / 2;
+    const ranges = [];
+    let cursor = 0;
+    for (let i = 0; i < 3; i++) {
+      const w = (i === targetIdx) ? targetW : otherW;
+      ranges.push({ idx: i, start: cursor, end: cursor + w, width: w, mid: cursor + w / 2 });
+      cursor += w;
+    }
+    ranges[2].end = 1.0;
+    return ranges;
+  }
+
   function initCurrentStep() {
     const t = shift.ticket;
     if (t.phase === 'serve') {
       initServeStep();
       return;
     }
+    armStepGuard(320);
     const item = t.items[t.itemIdx];
     const step = item.dish.steps[t.stepIdx];
     const slot = shift.slot;
 
+    syncStageBackdrop(slot.tier, item.quality === 'sloppy' || t.mistakes > 0);
     document.getElementById('stage-dish-name').textContent = item.dish.name;
     document.getElementById('stage-step-pill').textContent = `Step ${t.stepIdx + 1}/${item.dish.steps.length}`;
 
@@ -2195,7 +2631,7 @@
         flavors: cfg.flavors,
         targetIce: order.iceLevel,
         targetFlavor: order.flavor,
-        selectedIce: order.mode === 'hot' ? null : null,
+        selectedIce: null,
         selectedFlavor: null,
         fill: 0,
         holding: false,
@@ -2245,7 +2681,6 @@
         const modNorm = normalizeIng(item.mod.item);
         if (item.mod.kind === 'NO') {
           bannedNorms.add(modNorm);
-          // Remove matching ingredient from required map (case-insensitive normalized match)
           for (const key of Object.keys(req)) {
             if (normalizeIng(key) === modNorm) delete req[key];
           }
@@ -2284,6 +2719,221 @@
       };
       renderLiveStage(item, 0.1, 'build', []);
       renderBuildQTE();
+    } else if (step.type === 'halfbuild') {
+      const ho = item.halfOrder || { whole: ['Dough', 'Marinara', 'Mozzarella'], left: 'Pepperoni', right: 'Mushrooms' };
+      const tasks = [];
+      const pillsSet = [];
+      const addPill = (name) => {
+        if (!pillsSet.some((p) => normalizeIng(p) === normalizeIng(name))) pillsSet.push(name);
+      };
+      const bannedNorms = new Set();
+      const extraNorms = new Set();
+      if (item.mod) {
+        const modNorm = normalizeIng(item.mod.item);
+        if (item.mod.kind === 'NO') bannedNorms.add(modNorm);
+        else if (item.mod.kind === 'EXTRA') extraNorms.add(modNorm);
+      }
+
+      for (const wIng of ho.whole) {
+        addPill(wIng);
+        if (!bannedNorms.has(normalizeIng(wIng))) {
+          const need = extraNorms.has(normalizeIng(wIng)) ? 2 : 1;
+          tasks.push({ name: wIng, zone: 'whole', needed: need, got: 0 });
+        }
+      }
+      addPill(ho.left);
+      tasks.push({ name: ho.left, zone: 'left', needed: extraNorms.has(normalizeIng(ho.left)) ? 2 : 1, got: 0 });
+      addPill(ho.right);
+      tasks.push({ name: ho.right, zone: 'right', needed: extraNorms.has(normalizeIng(ho.right)) ? 2 : 1, got: 0 });
+
+      if (item.mod) addPill(item.mod.item);
+      const totalNeeded = tasks.reduce((acc, tk) => acc + tk.needed, 0);
+
+      shift.qte = {
+        type: 'halfbuild',
+        label: step.label,
+        selectedZone: 'whole',
+        pills: pillsSet.slice(0, 6),
+        tasks,
+        bannedNorms,
+        extraNorms,
+        wrongHit: new Set(),
+        stacked: [],
+        totalNeeded,
+        doneCount: 0,
+        sloppyTriggered: false
+      };
+      renderLiveStage(item, 0.15, 'halfbuild', []);
+      renderHalfBuildQTE();
+    } else if (step.type === 'bake') {
+      const heatLv = slot.gear.heat;
+      const targetIdx = (item.bakeTargetIdx !== null && item.bakeTargetIdx !== undefined) ? item.bakeTargetIdx : 1;
+      const ranges = computeBakeBandRanges(targetIdx, heatLv);
+      const rate = Math.max(0.36, 0.54 - (heatLv - 1) * 0.015);
+      shift.qte = {
+        type: 'bake',
+        label: step.label,
+        targetIdx,
+        ranges,
+        pos: 0,
+        holding: false,
+        resolved: false,
+        rate,
+        lastSound: 0
+      };
+      renderLiveStage(item, 0.12, 'bake', []);
+      renderBakeQTE();
+    } else if (step.type === 'slice') {
+      const slices = item.sliceCount || 6;
+      const cutsNeeded = Math.max(2, Math.round(slices / 2));
+      shift.qte = {
+        type: 'slice',
+        label: step.label,
+        slices,
+        cutsNeeded,
+        cuts: [],
+        sloppy: false,
+        resolved: false
+      };
+      renderLiveStage(item, 0.9, 'slice', [], { cutLines: [] });
+      renderSliceQTE();
+    } else if (step.type === 'stir') {
+      const heatLv = slot.gear.heat;
+      const perfectLow = Math.max(0.58, 0.68 - (heatLv - 1) * 0.01);
+      const perfectHigh = Math.min(0.92, 0.86 + (heatLv - 1) * 0.006);
+      shift.qte = {
+        type: 'stir',
+        label: step.label,
+        progress: 0,
+        perfectLow,
+        perfectHigh,
+        goodLow: Math.max(0.45, perfectLow - 0.13),
+        goodHigh: 0.95,
+        resolved: false,
+        lastRubX: null,
+        lastSound: 0
+      };
+      renderLiveStage(item, 0.1, 'stir', []);
+      renderStirQTE();
+    } else if (step.type === 'saywhen') {
+      const targetFill = 0.25 + Math.random() * 0.60;
+      shift.qte = {
+        type: 'saywhen',
+        label: step.label,
+        fill: 0,
+        targetFill,
+        holding: false,
+        whenTriggered: false,
+        whenTriggeredAt: 0,
+        rate: 0.44,
+        resolved: false,
+        lastSound: 0
+      };
+      renderLiveStage(item, 0.05, 'saywhen', []);
+      renderSayWhenQTE();
+    } else if (step.type === 'salsa') {
+      const targetIdx = (item.salsaIdx !== null && item.salsaIdx !== undefined) ? item.salsaIdx : 1;
+      shift.qte = {
+        type: 'salsa',
+        label: step.label,
+        targetIdx,
+        resolved: false
+      };
+      renderLiveStage(item, 0.7, 'salsa', []);
+      renderSalsaQTE();
+    } else if (step.type === 'fold') {
+      const style = step.foldStyle || 'taco';
+      const heatLv = slot.gear.heat;
+      shift.qte = {
+        type: 'fold',
+        label: step.label,
+        style,
+        stepIdx: 0,
+        pinchLeft: false,
+        pinchRight: false,
+        fill: 0,
+        holding: false,
+        target: 0.72,
+        perfectHalf: 0.09 + (heatLv - 1) * 0.011,
+        goodHalf: 0.18 + (heatLv - 1) * 0.012,
+        rate: Math.max(0.46, 0.68 - (heatLv - 1) * 0.02),
+        lastSound: 0,
+        sloppy: false,
+        resolved: false
+      };
+      renderLiveStage(item, 0.4, 'fold', []);
+      renderFoldQTE();
+    } else if (step.type === 'slice_precision') {
+      const cutsNeeded = step.cuts || 3;
+      const guides = [];
+      for (let i = 0; i < cutsNeeded; i++) {
+        const x = Math.round(((i + 1) / (cutsNeeded + 1)) * 100);
+        guides.push({ x1: x, y1: 12, x2: x, y2: 88, done: false });
+      }
+      shift.qte = {
+        type: 'slice_precision',
+        label: step.label,
+        guides,
+        currentIdx: 0,
+        completedLines: [],
+        misses: 0,
+        resolved: false
+      };
+      renderLiveStage(item, 0.6, 'slice_precision', [], { cutLines: [] });
+      renderSlicePrecisionQTE();
+    } else if (step.type === 'ramen_balance') {
+      const spoutLv = slot.gear.spout;
+      const targetFirmness = item.ramenFirmness || 'Regular';
+      shift.qte = {
+        type: 'ramen_balance',
+        label: step.label,
+        targetFirmness,
+        selectedFirmness: null,
+        fill: 0,
+        holding: false,
+        target: 0.76,
+        perfectHalf: 0.085 + (spoutLv - 1) * 0.011,
+        goodHalf: 0.175 + (spoutLv - 1) * 0.012,
+        rate: Math.max(0.45, 0.66 - (spoutLv - 1) * 0.02),
+        lastSound: 0,
+        resolved: false
+      };
+      renderLiveStage(item, 0.12, 'ramen_balance', []);
+      renderRamenBalanceQTE();
+    } else if (step.type === 'scoop_tower') {
+      const order = Array.isArray(item.scoopOrder) && item.scoopOrder.length > 0
+        ? item.scoopOrder.slice()
+        : ['Vanilla Scoop', 'Choc Scoop'];
+      const pool = Array.isArray(item.dish.scoopPool) && item.dish.scoopPool.length >= order.length
+        ? item.dish.scoopPool.slice()
+        : Array.from(new Set(order.concat(['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop', 'Mint Chip']))).slice(0, 4);
+      shift.qte = {
+        type: 'scoop_tower',
+        label: step.label,
+        order,
+        pool,
+        stacked: [],
+        wrongOrder: false,
+        resolved: false
+      };
+      renderLiveStage(item, 0.12, 'scoop_tower', []);
+      renderScoopTowerQTE();
+    } else if (step.type === 'swirl_cap') {
+      const spoutLv = slot.gear.spout;
+      shift.qte = {
+        type: 'swirl_cap',
+        label: step.label,
+        fill: 0,
+        holding: false,
+        target: 0.76,
+        perfectHalf: 0.082 + (spoutLv - 1) * 0.011,
+        goodHalf: 0.165 + (spoutLv - 1) * 0.012,
+        rate: Math.max(0.46, 0.68 - (spoutLv - 1) * 0.022),
+        lastSound: 0,
+        resolved: false
+      };
+      renderLiveStage(item, 0.08, 'swirl_cap', []);
+      renderSwirlCapQTE();
     }
   }
 
@@ -2291,7 +2941,8 @@
     const wrap = document.getElementById('stage-visual-wrap');
     wrap.innerHTML = renderDishVisual(item.dish.id, Object.assign({
       mode: 'live',
-      size: 110,
+      size: 112,
+      tier: shift ? shift.slot.tier : 1,
       progress,
       stepIndex: shift.ticket.stepIdx,
       stepType,
@@ -2307,6 +2958,12 @@
     wrap.classList.add('stage-bounce');
   }
 
+  function activateIceCreamMeltIfApplicable() {
+    if (shift && shift.cuisine && shift.cuisine.id === 'icecream' && shift.ticket && !shift.ticket.meltActive) {
+      shift.ticket.meltActive = true;
+    }
+  }
+
   function advanceCookStep(stepQuality) {
     const t = shift.ticket;
     const item = t.items[t.itemIdx];
@@ -2315,6 +2972,7 @@
     } else if (stepQuality === 'sloppy') {
       item.quality = 'sloppy';
     }
+    activateIceCreamMeltIfApplicable();
 
     t.stepIdx++;
     if (t.stepIdx < item.dish.steps.length) {
@@ -2354,7 +3012,7 @@
     const btn = document.getElementById('qte-tap-btn');
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'tap') return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'tap') return;
       SFX.unlock();
       SFX.chop();
       q.count++;
@@ -2400,7 +3058,7 @@
     `;
     const lockAction = (e) => {
       e.preventDefault();
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'sweetspot' || q.locked) return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'sweetspot' || q.locked) return;
       SFX.unlock();
       q.locked = true;
       const dist = Math.abs(q.pos - q.center);
@@ -2456,7 +3114,7 @@
     const btn = document.getElementById('qte-hold-btn');
     const startHold = (e) => {
       e.preventDefault();
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'hold' || q.resolved) return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'hold' || q.resolved) return;
       SFX.unlock();
       q.holding = true;
       btn.classList.add('holding');
@@ -2575,7 +3233,7 @@
     zone.querySelectorAll('[data-ing]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'build') return;
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'build') return;
         SFX.unlock();
         const ing = btn.getAttribute('data-ing');
         const norm = normalizeIng(ing);
@@ -2593,6 +3251,7 @@
           q.counts[ing]++;
           q.doneCount++;
           q.stacked.push(ing);
+          activateIceCreamMeltIfApplicable();
           SFX.pop(q.doneCount);
           renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'build', q.stacked);
           bounceStage();
@@ -2697,7 +3356,7 @@
     zone.querySelectorAll('[data-drink-ice]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
         SFX.unlock();
         q.selectedIce = btn.getAttribute('data-drink-ice');
         if (q.mode === 'iced') SFX.iceClink(); else SFX.pop(2);
@@ -2710,7 +3369,7 @@
     zone.querySelectorAll('[data-drink-flavor]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
         SFX.unlock();
         const name = btn.getAttribute('data-drink-flavor');
         q.selectedFlavor = q.flavors.find((f) => f.name === name) || q.flavors[0];
@@ -2724,7 +3383,7 @@
     const pourBtn = document.getElementById('qte-drink-btn');
     const startPour = (e) => {
       e.preventDefault();
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
       SFX.unlock();
       q.holding = true;
       pourBtn.classList.add('holding');
@@ -2838,7 +3497,7 @@
     const btn = document.getElementById('qte-temp-btn');
     const startSear = (e) => {
       e.preventDefault();
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'temp' || q.resolved) return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'temp' || q.resolved) return;
       SFX.unlock();
       q.holding = true;
       btn.classList.add('holding');
@@ -2895,16 +3554,1114 @@
     }
   }
 
-  /* ---- QTE 7: SERVE (Swipe Up OR Tap DING! SERVE) ---- */
+  /* ---- QTE 8: PIZZA HALF-AND-HALF BUILD (halfbuild) ---- */
+  function renderHalfBuildQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const banSvg = '<svg class="ing-ban-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="#FFFFFF" stroke-width="4.4"/>' +
+      '<line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="#dc2626" stroke-width="2.4"/>' +
+      '<line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>' +
+      '</svg>';
+
+    const ho = item.halfOrder || { left: 'Pepperoni', right: 'Mushrooms' };
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub">◐ L:${escapeHtml(ho.left)} · R:${escapeHtml(ho.right)}</div>
+      </div>
+      <div class="half-zone-toggle" id="half-zone-toggle">
+        <button type="button" class="half-zone-btn ${q.selectedZone === 'left' ? 'active' : ''}" data-half-zone="left">◐ LEFT</button>
+        <button type="button" class="half-zone-btn ${q.selectedZone === 'whole' ? 'active' : ''}" data-half-zone="whole">● WHOLE</button>
+        <button type="button" class="half-zone-btn ${q.selectedZone === 'right' ? 'active' : ''}" data-half-zone="right">◑ RIGHT</button>
+      </div>
+      <div class="build-grid" id="qte-halfbuild-grid">
+        ${q.pills.map((ing) => {
+          const norm = normalizeIng(ing);
+          const isBanned = q.bannedNorms.has(norm);
+          const isExtra = q.extraNorms.has(norm);
+          const tk = q.tasks.find((t) => normalizeIng(t.name) === norm);
+          const needed = tk ? tk.needed : 0;
+          const got = tk ? tk.got : 0;
+          const remaining = Math.max(0, needed - got);
+          const isDone = !isBanned && needed > 0 && got >= needed;
+          const isWrong = q.wrongHit.has(ing);
+          const color = ING_COLORS[ing] || '#E6A21E';
+          const zoneTag = tk ? (tk.zone === 'left' ? 'L' : tk.zone === 'right' ? 'R' : 'ALL') : '';
+
+          let cls = 'ing-pill';
+          if (isBanned) cls += ' ing-banned';
+          if (isExtra) cls += ' ing-extra';
+          if (isDone) cls += ' done';
+          if (isWrong) cls += ' wrong-hit';
+
+          let rightBadge = '';
+          if (isBanned) {
+            rightBadge = banSvg;
+          } else if (isDone) {
+            rightBadge = '<span class="ing-count">✓</span>';
+          } else if (isExtra && remaining > 0) {
+            rightBadge = `<span class="ing-extra-badge">${zoneTag} ×${remaining}</span>`;
+          } else if (zoneTag) {
+            rightBadge = `<span class="half-tag half-${tk.zone}">${zoneTag}</span>`;
+          }
+
+          const disableAttr = (!isBanned && isDone) ? 'disabled' : '';
+          return `
+            <button class="${cls}" data-half-ing="${escapeHtml(ing)}" type="button" ${disableAttr}>
+              <span style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;">
+                <span class="ing-dot" style="background:${color}"></span>
+                <span class="ing-label-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ing)}</span>
+              </span>
+              ${rightBadge}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    zone.querySelectorAll('[data-half-zone]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'halfbuild') return;
+        SFX.unlock();
+        SFX.uiClick();
+        q.selectedZone = btn.getAttribute('data-half-zone');
+        renderHalfBuildQTE();
+      });
+    });
+
+    zone.querySelectorAll('[data-half-ing]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'halfbuild') return;
+        SFX.unlock();
+        const ing = btn.getAttribute('data-half-ing');
+        const norm = normalizeIng(ing);
+
+        if (q.bannedNorms.has(norm)) {
+          q.wrongHit.add(ing);
+          q.sloppyTriggered = true;
+          triggerSloppyMistake('build_wrong');
+          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'halfbuild', q.stacked);
+          renderHalfBuildQTE();
+          return;
+        }
+
+        const tk = q.tasks.find((t) => normalizeIng(t.name) === norm);
+        if (tk && tk.got < tk.needed) {
+          if (q.selectedZone !== tk.zone) {
+            q.wrongHit.add(ing);
+            q.sloppyTriggered = true;
+            triggerSloppyMistake('half_wrong');
+          } else {
+            SFX.pop(q.doneCount + 1);
+          }
+          tk.got++;
+          q.doneCount++;
+          q.stacked.push({ name: ing, half: q.selectedZone });
+          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'halfbuild', q.stacked);
+          bounceStage();
+          if (q.doneCount >= q.totalNeeded) {
+            const stepQ = q.sloppyTriggered ? 'sloppy' : 'perfect';
+            if (stepQ === 'perfect') {
+              SFX.sweetPerfect(shift.streak);
+              flashStageFeedback('HALF & HALF NAILED!', 'perfect');
+            }
+            advanceCookStep(stepQ);
+          } else {
+            renderHalfBuildQTE();
+          }
+        }
+      });
+    });
+  }
+
+  /* ---- QTE 9: PIZZA BRICK-OVEN CRISPNESS (bake) ---- */
+  function renderBakeQTE() {
+    const q = shift.qte;
+    const targetRange = q.ranges[q.targetIdx];
+    const targetBand = BAKE_BANDS[q.targetIdx];
+
+    const bandsHtml = q.ranges.map((rng) => {
+      const isTarget = rng.idx === q.targetIdx;
+      return `
+        <div class="bake-band bake-band-${rng.idx} ${isTarget ? 'is-target' : ''}" style="width:${(rng.width * 100).toFixed(2)}%">
+          <span>${escapeHtml(BAKE_BANDS[rng.idx].short)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#FCD34D;">Target: ${escapeHtml(targetBand.name)}</div>
+      </div>
+      <div class="temp-gauge-wrap">
+        <div class="temp-target-pointer" style="left:${(targetRange.mid * 100).toFixed(2)}%">▼ ${escapeHtml(targetBand.name)}</div>
+        <div class="temp-track">
+          ${bandsHtml}
+          <div class="temp-needle" id="qte-bake-needle" style="left:${(q.pos * 100).toFixed(2)}%"></div>
+        </div>
+      </div>
+      <button class="qte-big-pad qte-temp-pad" id="qte-bake-btn" type="button">
+        <span>🔥 HOLD IN BRICK OVEN</span>
+        <small>Release inside ${escapeHtml(targetBand.name)}</small>
+      </button>
+    `;
+
+    const btn = document.getElementById('qte-bake-btn');
+    const startBake = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'bake' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      btn.classList.add('holding');
+      SFX.ovenCrackle(q.pos);
+    };
+    const endBake = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'bake' || !q.holding || q.resolved) return;
+      q.holding = false;
+      btn.classList.remove('holding');
+      resolveBakeQTE();
+    };
+    btn.addEventListener('pointerdown', startBake);
+    btn.addEventListener('pointerup', endBake);
+    btn.addEventListener('pointercancel', endBake);
+    btn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endBake(e);
+    });
+  }
+
+  function resolveBakeQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+
+    if (q.pos >= 0.99) {
+      triggerSloppyMistake('bake_burnt');
+      renderLiveStage(item, 1, 'bake', []);
+      advanceCookStep('sloppy');
+      return;
+    }
+
+    let hitIdx = 2;
+    for (const rng of q.ranges) {
+      if (q.pos >= rng.start && q.pos <= rng.end) {
+        hitIdx = rng.idx;
+        break;
+      }
+    }
+
+    const diff = Math.abs(hitIdx - q.targetIdx);
+    SFX.ovenCrackle(1);
+    if (diff === 0) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, 1, 'bake', []);
+      bounceStage();
+      flashStageFeedback(`PERFECT ${BAKE_BANDS[q.targetIdx].short.toUpperCase()}!`, 'perfect');
+      advanceCookStep('perfect');
+    } else if (diff === 1) {
+      SFX.sweetGood();
+      renderLiveStage(item, 0.85, 'bake', []);
+      bounceStage();
+      flashStageFeedback(`GOOD (${BAKE_BANDS[hitIdx].short})!`, 'good');
+      advanceCookStep('good');
+    } else {
+      const flawKey = hitIdx < q.targetIdx ? 'bake_under' : 'bake_burnt';
+      triggerSloppyMistake(flawKey);
+      renderLiveStage(item, 1, 'bake', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 10: PIZZA SWIPE-TO-SLICE (slice) ---- */
+  function getPizzaGuideLine(idx, totalCuts) {
+    const angle = (idx * Math.PI) / totalCuts;
+    const r = 44;
+    return {
+      x1: Math.round(50 - Math.cos(angle) * r),
+      y1: Math.round(50 - Math.sin(angle) * r),
+      x2: Math.round(50 + Math.cos(angle) * r),
+      y2: Math.round(50 + Math.sin(angle) * r)
+    };
+  }
+
+  function renderSliceQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const doneCount = q.cuts.length;
+    const nextGuide = doneCount < q.cutsNeeded ? getPizzaGuideLine(doneCount, q.cutsNeeded) : null;
+
+    const cutLinesSvg = q.cuts.map((l) =>
+      `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#FFFDF7" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#7C2D12" stroke-width="1.3"/>`
+    ).join('');
+    const guideSvg = nextGuide
+      ? `<line x1="${nextGuide.x1}" y1="${nextGuide.y1}" x2="${nextGuide.x2}" y2="${nextGuide.y2}" stroke="#FDE047" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round"/>`
+      : '';
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)} (${q.slices} Slices)</div>
+        <div class="qte-sub">${doneCount} / ${q.cutsNeeded} Cuts</div>
+      </div>
+      <div class="slice-pad-row">
+        <div class="slice-board" id="qte-slice-board">
+          <svg viewBox="0 0 100 100" class="slice-svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" fill="#D98E3A" stroke="#7C3E12" stroke-width="3"/>
+            <circle cx="50" cy="50" r="37" fill="#C92A2A"/>
+            <circle cx="50" cy="50" r="34" fill="#FCE07A"/>
+            ${guideSvg}
+            ${cutLinesSvg}
+          </svg>
+          <span class="slice-board-hint">SWIPE ACROSS PIE</span>
+        </div>
+        <div class="slice-side-actions">
+          <button type="button" class="qte-big-pad slice-tap-btn" id="qte-slice-tap-btn">
+            <span>🍕 CUT (${doneCount}/${q.cutsNeeded})</span>
+            <small>Swipe pie or tap</small>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const applyCut = (line, isWild) => {
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'slice' || q.resolved) return;
+      SFX.unlock();
+      SFX.pizzaSlice();
+      q.cuts.push(line);
+      if (isWild) {
+        q.sloppy = true;
+        triggerSloppyMistake('slice_messy');
+      }
+      renderLiveStage(item, 0.92, 'slice', [], { cutLines: q.cuts });
+      bounceStage();
+      if (q.cuts.length >= q.cutsNeeded) {
+        q.resolved = true;
+        const stepQ = q.sloppy ? 'sloppy' : 'perfect';
+        if (stepQ === 'perfect') {
+          SFX.sweetPerfect(shift.streak);
+          flashStageFeedback(`${q.slices} CLEAN SLICES!`, 'perfect');
+        }
+        advanceCookStep(stepQ);
+      } else {
+        renderSliceQTE();
+      }
+    };
+
+    const board = document.getElementById('qte-slice-board');
+    let startPt = null;
+    board.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isStepGuarded() || q.resolved) return;
+      const rect = board.getBoundingClientRect();
+      startPt = {
+        x: ((e.clientX - rect.left) / rect.width) * 100,
+        y: ((e.clientY - rect.top) / rect.height) * 100
+      };
+    });
+    board.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      if (!startPt || isStepGuarded() || q.resolved) { startPt = null; return; }
+      const rect = board.getBoundingClientRect();
+      const endX = ((e.clientX - rect.left) / rect.width) * 100;
+      const endY = ((e.clientY - rect.top) / rect.height) * 100;
+      const dist = Math.hypot(endX - startPt.x, endY - startPt.y);
+      const sp = startPt;
+      startPt = null;
+      if (dist >= 32) {
+        const cleanGuide = getPizzaGuideLine(q.cuts.length, q.cutsNeeded);
+        const midX = (sp.x + endX) / 2;
+        const midY = (sp.y + endY) / 2;
+        const offCenter = Math.hypot(midX - 50, midY - 50) > 30;
+        applyCut(offCenter ? { x1: sp.x, y1: sp.y, x2: endX, y2: endY } : cleanGuide, offCenter);
+      } else if (dist >= 10) {
+        applyCut({ x1: sp.x, y1: sp.y, x2: Math.min(92, sp.x + 25), y2: Math.min(92, sp.y + 18) }, true);
+      }
+    });
+
+    document.getElementById('qte-slice-tap-btn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isStepGuarded() || q.resolved) return;
+      applyCut(getPizzaGuideLine(q.cuts.length, q.cutsNeeded), false);
+    });
+  }
+
+  /* ---- QTE 11: ITALIAN AL DENTE STIR (stir) ---- */
+  function renderStirQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const gLeft = Math.round(q.goodLow * 100);
+    const gWidth = Math.round((q.goodHigh - q.goodLow) * 100);
+    const pLeft = Math.round(q.perfectLow * 100);
+    const pWidth = Math.round((q.perfectHigh - q.perfectLow) * 100);
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#86EFAC;">Stop in Green = Al Dente</div>
+      </div>
+      <div class="hold-track">
+        <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+        <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+        <div class="hold-fill" id="qte-stir-fill" style="width:${Math.round(q.progress * 100)}%"></div>
+      </div>
+      <div class="dual-qte-row">
+        <button type="button" class="qte-big-pad stir-pad" id="qte-stir-btn">
+          <span>🥄 STIR POT</span>
+          <small>Tap or rub to cook</small>
+        </button>
+        <button type="button" class="qte-big-pad pull-aldente-btn" id="qte-stir-done-btn">
+          <span>✓ AL DENTE!</span>
+          <small>Pull when in green</small>
+        </button>
+      </div>
+    `;
+
+    const addStir = (amt) => {
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'stir' || q.resolved) return;
+      SFX.unlock();
+      q.progress = Math.min(1, q.progress + amt);
+      const now = performance.now();
+      if (now - q.lastSound > 110) {
+        q.lastSound = now;
+        SFX.stirSwirl();
+      }
+      const fillEl = document.getElementById('qte-stir-fill');
+      if (fillEl) fillEl.style.width = `${Math.round(q.progress * 100)}%`;
+      renderLiveStage(item, q.progress, 'stir', []);
+      if (q.progress >= 0.97) {
+        q.resolved = true;
+        triggerSloppyMistake('stir_over');
+        advanceCookStep('sloppy');
+      }
+    };
+
+    const stirBtn = document.getElementById('qte-stir-btn');
+    stirBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      q.lastRubX = e.clientX;
+      addStir(0.14);
+      bounceStage();
+    });
+    stirBtn.addEventListener('pointermove', (e) => {
+      if (e.buttons === 0 && e.pointerType === 'mouse') return;
+      if (q.lastRubX === null) { q.lastRubX = e.clientX; return; }
+      const dx = Math.abs(e.clientX - q.lastRubX);
+      if (dx >= 14) {
+        q.lastRubX = e.clientX;
+        addStir(0.06);
+      }
+    });
+    stirBtn.addEventListener('pointerup', () => { q.lastRubX = null; });
+
+    document.getElementById('qte-stir-done-btn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'stir' || q.resolved) return;
+      SFX.unlock();
+      q.resolved = true;
+      if (q.progress >= q.perfectLow && q.progress <= q.perfectHigh) {
+        SFX.sweetPerfect(shift.streak);
+        renderLiveStage(item, 1, 'stir', []);
+        bounceStage();
+        flashStageFeedback('AL DENTE!', 'perfect');
+        advanceCookStep('perfect');
+      } else if (q.progress >= q.goodLow && q.progress <= q.goodHigh) {
+        SFX.sweetGood();
+        renderLiveStage(item, 0.85, 'stir', []);
+        bounceStage();
+        flashStageFeedback('GOOD TEXTURE!', 'good');
+        advanceCookStep('good');
+      } else {
+        triggerSloppyMistake(q.progress < q.goodLow ? 'stir_under' : 'stir_over');
+        advanceCookStep('sloppy');
+      }
+    });
+  }
+
+  /* ---- QTE 12: ITALIAN "SAY WHEN!" PARM GRATER (saywhen) ---- */
+  function renderSayWhenQTE() {
+    const q = shift.qte;
+    const bubbleText = q.whenTriggered ? '🗣️ “WHEN!!”' : '💬 “Keep grating, chef…”';
+    const bubbleCls = q.whenTriggered ? 'when-bubble active-when' : 'when-bubble';
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="${bubbleCls}" id="qte-when-bubble">${bubbleText}</div>
+      </div>
+      <div class="hold-track saywhen-track">
+        <div class="hold-fill saywhen-fill" id="qte-saywhen-fill" style="width:${Math.round(q.fill * 100)}%"></div>
+      </div>
+      <div class="dual-qte-row">
+        <button type="button" class="qte-big-pad qte-hold-pad" id="qte-saywhen-btn" style="flex:1.4;">
+          <span>🧀 HOLD TO GRATE PARM</span>
+          <small>Let go the instant they yell WHEN!</small>
+        </button>
+        <button type="button" class="qte-big-pad saywhen-stop-btn" id="qte-saywhen-stop" style="flex:0.8;display:${q.whenTriggered ? 'flex' : 'none'};">
+          <span>✋ STOP!</span>
+          <small>Lock cheese</small>
+        </button>
+      </div>
+    `;
+
+    const grateBtn = document.getElementById('qte-saywhen-btn');
+    const stopBtn = document.getElementById('qte-saywhen-stop');
+
+    const startGrate = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'saywhen' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      grateBtn.classList.add('holding');
+      q.fill = Math.min(1.0, q.fill + 0.06);
+      const fillEl = document.getElementById('qte-saywhen-fill');
+      if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+      SFX.cheeseGrate();
+      if (!q.whenTriggered && q.fill >= q.targetFill) {
+        q.whenTriggered = true;
+        q.whenTriggeredAt = performance.now();
+        SFX.whenDing();
+        const bub = document.getElementById('qte-when-bubble');
+        if (bub) { bub.textContent = '🗣️ “WHEN!!”'; bub.classList.add('active-when'); }
+        if (stopBtn) stopBtn.style.display = 'flex';
+      } else if (q.whenTriggered && (q.fill >= 1.0 || (performance.now() - q.whenTriggeredAt) > 1250)) {
+        q.holding = false;
+        resolveSayWhenQTE(true);
+      }
+    };
+    const endGrate = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'saywhen' || !q.holding || q.resolved) return;
+      q.holding = false;
+      grateBtn.classList.remove('holding');
+      if (q.whenTriggered) {
+        resolveSayWhenQTE();
+      }
+    };
+    grateBtn.addEventListener('pointerdown', startGrate);
+    grateBtn.addEventListener('pointerup', endGrate);
+    grateBtn.addEventListener('pointercancel', endGrate);
+    grateBtn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endGrate(e);
+    });
+
+    stopBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'saywhen' || q.resolved) return;
+      q.holding = false;
+      resolveSayWhenQTE();
+    });
+  }
+
+  function resolveSayWhenQTE(forcedSnowdrift = false) {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const elapsed = q.whenTriggered ? (performance.now() - q.whenTriggeredAt) : 9999;
+
+    if (forcedSnowdrift || q.fill >= 0.99 || elapsed > 1250) {
+      triggerSloppyMistake('saywhen_snowdrift');
+      renderLiveStage(item, 1, 'saywhen', []);
+      advanceCookStep('sloppy');
+    } else if (elapsed <= 750) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, q.fill, 'saywhen', []);
+      bounceStage();
+      flashStageFeedback('BELLISSIMO! 🧀', 'perfect');
+      advanceCookStep('perfect');
+    } else {
+      SFX.sweetGood();
+      renderLiveStage(item, q.fill, 'saywhen', []);
+      bounceStage();
+      flashStageFeedback('EXTRA CHEESY!', 'good');
+      advanceCookStep('good');
+    }
+  }
+
+  /* ---- QTE 13: MEXICAN SALSA HEAT DIAL (salsa) ---- */
+  function renderSalsaQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const target = SALSA_LEVELS[q.targetIdx];
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#FDE047;">Want: ${target.icon} ${escapeHtml(target.name)}</div>
+      </div>
+      <div class="salsa-grid">
+        ${SALSA_LEVELS.map((sl, idx) => `
+          <button type="button" class="salsa-ladle-btn" data-salsa-idx="${idx}" style="--salsa-col:${sl.color};--salsa-bg:${sl.bg};--salsa-ink:${sl.ink};">
+            <span class="salsa-icon">${sl.icon}</span>
+            <span class="salsa-name">${escapeHtml(sl.name)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    zone.querySelectorAll('[data-salsa-idx]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'salsa' || q.resolved) return;
+        SFX.unlock();
+        q.resolved = true;
+        const pickedIdx = Number(btn.getAttribute('data-salsa-idx'));
+        SFX.salsaSplash();
+        renderLiveStage(item, 1, 'salsa', []);
+        bounceStage();
+        if (pickedIdx === q.targetIdx) {
+          SFX.sweetPerfect(shift.streak);
+          flashStageFeedback(`¡${SALSA_LEVELS[pickedIdx].name.toUpperCase()}!`, 'perfect');
+          advanceCookStep('perfect');
+        } else {
+          const flawKey = (pickedIdx === 3 && q.targetIdx === 0) ? 'salsa_diablo' : 'salsa_wrong';
+          triggerSloppyMistake(flawKey);
+          advanceCookStep('sloppy');
+        }
+      });
+    });
+  }
+
+  /* ---- QTE 14: MEXICAN TORTILLA FOLD / PRESS (fold) ---- */
+  function renderFoldQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const zone = document.getElementById('shift-qte-zone');
+
+    if (q.style === 'quesadilla') {
+      const gLeft = Math.max(0, (q.target - q.goodHalf) * 100);
+      const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+      const pLeft = Math.max(0, (q.target - q.perfectHalf) * 100);
+      const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+      zone.innerHTML = `
+        <div class="qte-prompt-row">
+          <div class="qte-instruction">${escapeHtml(q.label)}</div>
+          <div class="qte-sub">Release inside Golden Press!</div>
+        </div>
+        <div class="hold-track">
+          <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+          <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+          <div class="hold-fill" id="qte-fold-fill" style="width:0%"></div>
+        </div>
+        <button class="qte-big-pad qte-temp-pad" id="qte-fold-press-btn" type="button">
+          <span>🌮 HOLD TO PRESS &amp; SEAR</span>
+          <small>Press golden melt, release in green</small>
+        </button>
+      `;
+      const btn = document.getElementById('qte-fold-press-btn');
+      const startP = (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'fold' || q.resolved) return;
+        SFX.unlock();
+        q.holding = true;
+        btn.classList.add('holding');
+        SFX.tortillaFold();
+      };
+      const endP = (e) => {
+        if (e) e.preventDefault();
+        if (!shift || !shift.qte || shift.qte.type !== 'fold' || !q.holding || q.resolved) return;
+        q.holding = false;
+        btn.classList.remove('holding');
+        resolveFoldPressQTE();
+      };
+      btn.addEventListener('pointerdown', startP);
+      btn.addEventListener('pointerup', endP);
+      btn.addEventListener('pointercancel', endP);
+      btn.addEventListener('pointerleave', (e) => {
+        if (q.holding && e.buttons === 0) endP(e);
+      });
+      return;
+    }
+
+    if (q.style === 'burrito') {
+      const seq = [
+        { key: 'left', label: '◀ LEFT' },
+        { key: 'right', label: '▶ RIGHT' },
+        { key: 'roll', label: '▲ ROLL!' }
+      ];
+      zone.innerHTML = `
+        <div class="qte-prompt-row">
+          <div class="qte-instruction">${escapeHtml(q.label)}</div>
+          <div class="qte-sub">Beat ${q.stepIdx + 1}/3: ${seq[q.stepIdx].label}</div>
+        </div>
+        <div class="fold-seq-row" id="qte-fold-burrito-row">
+          ${seq.map((s, idx) => `
+            <button type="button" class="fold-dir-btn ${idx < q.stepIdx ? 'done' : idx === q.stepIdx ? 'active' : ''}" data-fold-dir="${s.key}">
+              <span>${idx < q.stepIdx ? '✓' : s.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      const hitDir = (dir) => {
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'fold' || q.resolved) return;
+        SFX.unlock();
+        const expected = seq[q.stepIdx].key;
+        if (dir !== expected) {
+          q.sloppy = true;
+          triggerSloppyMistake('fold_messy');
+        } else {
+          SFX.tortillaFold();
+        }
+        q.stepIdx++;
+        renderLiveStage(item, 0.4 + q.stepIdx * 0.2, 'fold', []);
+        bounceStage();
+        if (q.stepIdx >= 3) {
+          q.resolved = true;
+          const stepQ = q.sloppy ? 'sloppy' : 'perfect';
+          if (stepQ === 'perfect') {
+            SFX.sweetPerfect(shift.streak);
+            flashStageFeedback('TIGHT WRAP! 🌯', 'perfect');
+          }
+          advanceCookStep(stepQ);
+        } else {
+          renderFoldQTE();
+        }
+      };
+      zone.querySelectorAll('[data-fold-dir]').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          hitDir(btn.getAttribute('data-fold-dir'));
+        });
+      });
+      return;
+    }
+
+    // Default: Taco Pinch Fold
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub">Pinch both sides together!</div>
+      </div>
+      <div class="dual-qte-row">
+        <button type="button" class="qte-big-pad fold-pinch-btn ${q.pinchLeft ? 'done' : ''}" id="qte-pinch-left">
+          <span>${q.pinchLeft ? '✓ PINCHED' : '▶ PINCH LEFT'}</span>
+        </button>
+        <button type="button" class="qte-big-pad fold-pinch-btn ${q.pinchRight ? 'done' : ''}" id="qte-pinch-right">
+          <span>${q.pinchRight ? '✓ PINCHED' : 'PINCH RIGHT ◀'}</span>
+        </button>
+      </div>
+    `;
+    const pinchSide = (side) => {
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'fold' || q.resolved) return;
+      SFX.unlock();
+      SFX.tortillaFold();
+      if (side === 'left') q.pinchLeft = true; else q.pinchRight = true;
+      renderLiveStage(item, (q.pinchLeft && q.pinchRight) ? 1 : 0.7, 'fold', []);
+      bounceStage();
+      if (q.pinchLeft && q.pinchRight) {
+        q.resolved = true;
+        SFX.sweetPerfect(shift.streak);
+        flashStageFeedback('CRISP FOLD! 🌮', 'perfect');
+        advanceCookStep('perfect');
+      } else {
+        renderFoldQTE();
+      }
+    };
+    document.getElementById('qte-pinch-left').addEventListener('pointerdown', (e) => { e.preventDefault(); pinchSide('left'); });
+    document.getElementById('qte-pinch-right').addEventListener('pointerdown', (e) => { e.preventDefault(); pinchSide('right'); });
+  }
+
+  function resolveFoldPressQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const dist = Math.abs(q.fill - q.target);
+    SFX.sizzle();
+    if (dist <= q.perfectHalf) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, 1, 'fold', []);
+      bounceStage();
+      flashStageFeedback('GOLDEN MELT!', 'perfect');
+      advanceCookStep('perfect');
+    } else if (dist <= q.goodHalf) {
+      SFX.sweetGood();
+      renderLiveStage(item, 0.85, 'fold', []);
+      bounceStage();
+      flashStageFeedback('GOOD PRESS!', 'good');
+      advanceCookStep('good');
+    } else {
+      triggerSloppyMistake('fold_messy');
+      renderLiveStage(item, 1, 'fold', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 15: JAPANESE PRECISION KNIFE SWIPES (slice_precision) ---- */
+  function renderSlicePrecisionQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const activeGuide = q.guides[q.currentIdx];
+
+    const guidesSvg = q.guides.map((g, idx) => {
+      if (g.done) {
+        return `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="#86EFAC" stroke-width="3" stroke-linecap="round"/>`;
+      }
+      const isCur = idx === q.currentIdx;
+      return `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="${isCur ? '#38BDF8' : 'rgba(255,255,255,0.35)'}" stroke-width="${isCur ? 3.5 : 2}" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+    }).join('');
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#7DD3FC;">Cut ${q.currentIdx + 1} / ${q.guides.length}</div>
+      </div>
+      <div class="slice-pad-row">
+        <div class="knife-board" id="qte-knife-board">
+          <svg viewBox="0 0 100 100" class="slice-svg" aria-hidden="true">
+            <rect x="6" y="16" width="88" height="68" rx="10" fill="#D6A46A" stroke="#7C4A21" stroke-width="2.5"/>
+            <rect x="14" y="28" width="72" height="44" rx="14" fill="#FB7185" stroke="#881337" stroke-width="2"/>
+            ${guidesSvg}
+          </svg>
+          <span class="slice-board-hint">SWIPE BLUE GUIDE</span>
+        </div>
+        <div class="slice-side-actions">
+          <button type="button" class="qte-big-pad knife-tap-btn" id="qte-knife-tap-btn">
+            <span>🔪 CLEAN CUT</span>
+            <small>Swipe guide or tap</small>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const commitCut = (isClean) => {
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'slice_precision' || q.resolved) return;
+      SFX.unlock();
+      SFX.knifeShing();
+      const g = q.guides[q.currentIdx];
+      g.done = true;
+      q.completedLines.push({ x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 });
+      if (!isClean) {
+        q.misses++;
+        triggerSloppyMistake('knife_shred');
+      }
+      renderLiveStage(item, 0.7 + (q.currentIdx + 1) * 0.1, 'slice_precision', [], { cutLines: q.completedLines });
+      bounceStage();
+      q.currentIdx++;
+      if (q.currentIdx >= q.guides.length) {
+        q.resolved = true;
+        const stepQ = q.misses > 0 ? 'sloppy' : 'perfect';
+        if (stepQ === 'perfect') {
+          SFX.sweetPerfect(shift.streak);
+          flashStageFeedback('RAZOR CLEAN! 🔪', 'perfect');
+        }
+        advanceCookStep(stepQ);
+      } else {
+        renderSlicePrecisionQTE();
+      }
+    };
+
+    const board = document.getElementById('qte-knife-board');
+    let startPt = null;
+    board.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isStepGuarded() || q.resolved) return;
+      const rect = board.getBoundingClientRect();
+      startPt = {
+        x: ((e.clientX - rect.left) / rect.width) * 100,
+        y: ((e.clientY - rect.top) / rect.height) * 100
+      };
+    });
+    board.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      if (!startPt || isStepGuarded() || q.resolved || !activeGuide) { startPt = null; return; }
+      const rect = board.getBoundingClientRect();
+      const endX = ((e.clientX - rect.left) / rect.width) * 100;
+      const endY = ((e.clientY - rect.top) / rect.height) * 100;
+      const dy = Math.abs(endY - startPt.y);
+      const midX = (startPt.x + endX) / 2;
+      startPt = null;
+      if (dy >= 24) {
+        const clean = Math.abs(midX - activeGuide.x1) <= 24;
+        commitCut(clean);
+      } else if (dy >= 8) {
+        commitCut(false);
+      }
+    });
+
+    document.getElementById('qte-knife-tap-btn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isStepGuarded() || q.resolved) return;
+      commitCut(true);
+    });
+  }
+
+  /* ---- QTE 16: JAPANESE RAMEN BALANCE 2-BEAT COMBO (ramen_balance) ---- */
+  function renderRamenBalanceQTE() {
+    const q = shift.qte;
+    const gLeft = Math.max(0, (q.target - q.goodHalf) * 100);
+    const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+    const pLeft = Math.max(0, (q.target - q.perfectHalf) * 100);
+    const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#FDE68A;">Noodles: ${escapeHtml(q.targetFirmness)}</div>
+      </div>
+      <div class="drink-select-row">
+        ${NOODLE_FIRMNESS.map((nf) => `
+          <button type="button" class="drink-chip ${q.selectedFirmness === nf ? 'selected' : ''}" data-ramen-firm="${escapeHtml(nf)}">
+            🍜 ${escapeHtml(nf)}
+          </button>
+        `).join('')}
+      </div>
+      <div class="hold-track">
+        <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+        <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+        <div class="hold-fill" id="qte-ramen-fill" style="width:${Math.round(q.fill * 100)}%"></div>
+      </div>
+      <button class="qte-big-pad qte-hold-pad" id="qte-ramen-btn" type="button">
+        <span>🍲 HOLD TO LADLE BROTH</span>
+        <small>Pick firmness first, then pour to green</small>
+      </button>
+    `;
+
+    zone.querySelectorAll('[data-ramen-firm]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'ramen_balance' || q.resolved) return;
+        SFX.unlock();
+        SFX.pop(3);
+        q.selectedFirmness = btn.getAttribute('data-ramen-firm');
+        bounceStage();
+        renderRamenBalanceQTE();
+      });
+    });
+
+    const pourBtn = document.getElementById('qte-ramen-btn');
+    const startBroth = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'ramen_balance' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      pourBtn.classList.add('holding');
+      SFX.pourTick(q.fill);
+    };
+    const endBroth = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'ramen_balance' || !q.holding || q.resolved) return;
+      q.holding = false;
+      pourBtn.classList.remove('holding');
+      resolveRamenBalanceQTE();
+    };
+    pourBtn.addEventListener('pointerdown', startBroth);
+    pourBtn.addEventListener('pointerup', endBroth);
+    pourBtn.addEventListener('pointercancel', endBroth);
+    pourBtn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endBroth(e);
+    });
+  }
+
+  function resolveRamenBalanceQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+
+    if (q.selectedFirmness !== q.targetFirmness) {
+      triggerSloppyMistake('ramen_firmness');
+      renderLiveStage(item, Math.max(0.2, q.fill), 'ramen_balance', []);
+      advanceCookStep('sloppy');
+      return;
+    }
+
+    const dist = Math.abs(q.fill - q.target);
+    if (dist <= q.perfectHalf) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, q.target, 'ramen_balance', []);
+      bounceStage();
+      flashStageFeedback('UMAMI BALANCE! 🍜', 'perfect');
+      advanceCookStep('perfect');
+    } else if (dist <= q.goodHalf) {
+      SFX.sweetGood();
+      renderLiveStage(item, q.fill, 'ramen_balance', []);
+      bounceStage();
+      flashStageFeedback('GOOD BOWL!', 'good');
+      advanceCookStep('good');
+    } else {
+      triggerSloppyMistake('ramen_broth');
+      renderLiveStage(item, q.fill, 'ramen_balance', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 17: ICE CREAM STRICT SCOOP TOWER ORDER (scoop_tower) ---- */
+  function renderScoopTowerQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const nextIdx = q.stacked.length;
+
+    const blueprintHtml = q.order.map((sc, idx) => {
+      const done = idx < nextIdx;
+      const isCur = idx === nextIdx;
+      const shortName = sc.replace(/ Scoop| Swirl/g, '');
+      return `<span class="scoop-step-chip ${done ? 'done' : isCur ? 'current' : ''}">${done ? '✓' : `${idx + 1}.`} ${escapeHtml(shortName)}</span>`;
+    }).join('<span class="scoop-arrow">→</span>');
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)} (Bottom → Top)</div>
+        <div class="qte-sub">${nextIdx} / ${q.order.length}</div>
+      </div>
+      <div class="scoop-blueprint">${blueprintHtml}</div>
+      <div class="build-grid">
+        ${q.pool.map((flavor) => {
+          const color = ING_COLORS[flavor] || '#F472B6';
+          return `
+            <button type="button" class="ing-pill scoop-pill" data-scoop-flavor="${escapeHtml(flavor)}">
+              <span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+                <span class="ing-dot" style="background:${color}"></span>
+                <span class="ing-label-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(flavor)}</span>
+              </span>
+              <span class="ing-count">🍨</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    zone.querySelectorAll('[data-scoop-flavor]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'scoop_tower' || q.resolved) return;
+        SFX.unlock();
+        const flavor = btn.getAttribute('data-scoop-flavor');
+        const expected = q.order[q.stacked.length];
+        activateIceCreamMeltIfApplicable();
+        q.stacked.push(flavor);
+        if (normalizeIng(flavor) !== normalizeIng(expected)) {
+          q.wrongOrder = true;
+          triggerSloppyMistake('scoop_order');
+        } else {
+          SFX.scoopPop(q.stacked.length);
+        }
+        renderLiveStage(item, q.stacked.length / q.order.length, 'scoop_tower', q.stacked);
+        bounceStage();
+        if (q.stacked.length >= q.order.length) {
+          q.resolved = true;
+          const stepQ = q.wrongOrder ? 'sloppy' : 'perfect';
+          if (stepQ === 'perfect') {
+            SFX.sweetPerfect(shift.streak);
+            flashStageFeedback('TOWER STACKED! 🍦', 'perfect');
+          }
+          advanceCookStep(stepQ);
+        } else {
+          renderScoopTowerQTE();
+        }
+      });
+    });
+  }
+
+  /* ---- QTE 18: ICE CREAM SWIRL / FLOAT FOAM CAP (swirl_cap) ---- */
+  function renderSwirlCapQTE() {
+    const q = shift.qte;
+    const gLeft = Math.max(0, (q.target - q.goodHalf) * 100);
+    const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+    const pLeft = Math.max(0, (q.target - q.perfectHalf) * 100);
+    const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#7DD3FC;">Stop before Rim Eruption!</div>
+      </div>
+      <div class="hold-track swirl-track">
+        <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+        <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+        <div class="swirl-danger-cap"></div>
+        <div class="hold-fill swirl-fill" id="qte-swirl-fill" style="width:0%"></div>
+      </div>
+      <button class="qte-big-pad qte-hold-pad" id="qte-swirl-btn" type="button">
+        <span>🍦 HOLD TO SWIRL / CAP FOAM</span>
+        <small>Release cleanly inside green peak</small>
+      </button>
+    `;
+
+    const btn = document.getElementById('qte-swirl-btn');
+    const startSwirl = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.type !== 'swirl_cap' || q.resolved) return;
+      SFX.unlock();
+      activateIceCreamMeltIfApplicable();
+      q.holding = true;
+      btn.classList.add('holding');
+      SFX.pourTick(q.fill);
+    };
+    const endSwirl = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'swirl_cap' || !q.holding || q.resolved) return;
+      q.holding = false;
+      btn.classList.remove('holding');
+      resolveSwirlCapQTE();
+    };
+    btn.addEventListener('pointerdown', startSwirl);
+    btn.addEventListener('pointerup', endSwirl);
+    btn.addEventListener('pointercancel', endSwirl);
+    btn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endSwirl(e);
+    });
+  }
+
+  function resolveSwirlCapQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const dist = Math.abs(q.fill - q.target);
+    if (q.fill >= 0.98) {
+      triggerSloppyMistake('swirl_erupt');
+      renderLiveStage(item, 1, 'swirl_cap', []);
+      advanceCookStep('sloppy');
+    } else if (dist <= q.perfectHalf) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, q.target, 'swirl_cap', []);
+      bounceStage();
+      flashStageFeedback('VELVET PEAK! 🍦', 'perfect');
+      advanceCookStep('perfect');
+    } else if (dist <= q.goodHalf) {
+      SFX.sweetGood();
+      renderLiveStage(item, q.fill, 'swirl_cap', []);
+      bounceStage();
+      flashStageFeedback('NICE SWIRL!', 'good');
+      advanceCookStep('good');
+    } else {
+      triggerSloppyMistake(q.fill > q.target ? 'swirl_erupt' : 'swirl_flat');
+      renderLiveStage(item, q.fill, 'swirl_cap', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 7: SERVE (320ms Ghost-Tap Guard + Finished Dish Reveal) ---- */
   function initServeStep() {
+    armStepGuard(320);
     const t = shift.ticket;
     shift.qte = { type: 'serve', served: false };
+    const anySloppy = t.items.some((it) => it.quality === 'sloppy') || t.mistakes > 0;
+    syncStageBackdrop(shift.slot.tier, anySloppy);
+
     document.getElementById('stage-dish-name').textContent = 'Order Up! Ready to Pass';
     document.getElementById('stage-step-pill').textContent = `${t.items.length} item${t.items.length > 1 ? 's' : ''}`;
 
-    const traySize = t.items.length === 1 ? 108 : t.items.length === 2 ? 90 : 74;
+    const traySize = t.items.length === 1 ? 124 : t.items.length === 2 ? 96 : 76;
     const wrap = document.getElementById('stage-visual-wrap');
-    wrap.innerHTML = `<div class="stage-tray-row">${t.items.map((it) => renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, flaw: it.flaw })).join('')}</div>`;
+    wrap.innerHTML = `<div class="stage-tray-row serve-reveal-row">${t.items.map((it) => renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, tier: shift.slot.tier, flaw: it.flaw, reveal: true })).join('')}</div>`;
     bounceStage();
 
     const zone = document.getElementById('shift-qte-zone');
@@ -2924,18 +4681,23 @@
     let swiped = false;
 
     const fireServe = () => {
-      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.served) return;
+      if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.served) return;
       shift.qte.served = true;
       SFX.unlock();
       completeTicketServe();
     };
 
     swipeArea.addEventListener('pointerdown', (e) => {
+      if (isStepGuarded()) {
+        e.preventDefault();
+        startY = null;
+        return;
+      }
       startY = e.clientY;
       swiped = false;
     });
     swipeArea.addEventListener('pointermove', (e) => {
-      if (startY === null || swiped) return;
+      if (startY === null || swiped || isStepGuarded()) return;
       const dy = startY - e.clientY;
       if (dy > 10) {
         btn.style.transform = `translateY(${-Math.min(28, dy * 0.45)}px)`;
@@ -2946,12 +4708,28 @@
         fireServe();
       }
     });
-    swipeArea.addEventListener('pointerup', () => {
+    swipeArea.addEventListener('pointerup', (e) => {
+      if (isStepGuarded()) {
+        e.preventDefault();
+        startY = null;
+        return;
+      }
       startY = null;
       if (!swiped) btn.style.transform = '';
     });
+    btn.addEventListener('pointerdown', (e) => {
+      if (isStepGuarded()) {
+        e.preventDefault();
+      }
+    });
+    btn.addEventListener('pointerup', (e) => {
+      if (isStepGuarded()) {
+        e.preventDefault();
+      }
+    });
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      if (isStepGuarded()) return;
       if (!swiped) fireServe();
     });
   }
@@ -2998,12 +4776,19 @@
 
     let tipTotal = 0;
     let secretExtra = 0;
+    let brainFreezeBonus = 0;
     if (quality !== 'sloppy') {
       const qualFactor = quality === 'perfect' ? 0.34 : 0.22;
       const archTip = t.isCritic ? 1.5 : (t.archetype ? t.archetype.tipMult : 1.0);
-      const streakMult = 1 + Math.min(1.0, shift.streak * 0.10 + (slot.helpers.expediter && shift.streak > 0 ? 0.15 : 0));
+      const streakMult = 1 + getStreakBonusPct() / 100;
       const eventTipBonus = (pt.name === 'BLAZING' || evt.id === 'date_night') ? (1 + (evt.blazingTipBonus || 0)) : 1.0;
       tipTotal = Math.round(baseTotal * qualFactor * pt.mult * archTip * streakMult * eventTipBonus);
+
+      // Ice Cream Brain-Freeze Fresh mini tip bonus (<50% melt)
+      if (shift.cuisine.id === 'icecream' && (t.melt || 0) < 0.50) {
+        brainFreezeBonus = Math.max(2, Math.round(baseTotal * 0.15));
+        tipTotal += brainFreezeBonus;
+      }
 
       // +50% Hooked 'Em Up Secret Order Tip Bonus
       if (t.isSecret) {
@@ -3024,7 +4809,7 @@
       }
     }
 
-    // Critic & Customer Quotes (with targeted Temp/Drink/Mod roasts on Sloppy)
+    // Critic & Customer Quotes (with targeted cuisine-spin roasts on Sloppy)
     let quote = '';
     if (t.isCritic) {
       const passed = quality !== 'sloppy';
@@ -3067,7 +4852,7 @@
     }
     updateShiftHud();
 
-    // Reaction Banner
+    // Reaction Banner (with compact 1:1 thumbnail of the served dish!)
     shift.reacting = true;
     const banner = document.getElementById('shift-reaction-banner');
     const card = document.getElementById('shift-reaction-card');
@@ -3080,6 +4865,17 @@
     document.getElementById('react-badge').textContent = badgeText;
     document.getElementById('react-avatar').innerHTML = renderCustomerPortrait(t.appearance, quality);
 
+    const primaryItem = t.items[0];
+    const thumbEl = document.getElementById('react-dish-thumb');
+    if (thumbEl && primaryItem) {
+      thumbEl.innerHTML = renderDishVisual(primaryItem.dish.id, {
+        mode: 'finished',
+        size: 60,
+        tier: slot.tier,
+        flaw: quality === 'sloppy' ? (primaryItem.flaw || t.flaws[0] || 'Sloppy') : null
+      });
+    }
+
     const secretPill = document.getElementById('react-secret-pill');
     if (discoveredSecretNow) {
       secretPill.textContent = `🔮 SECRET DISCOVERED: ${discoveredSecretNow.name}!`;
@@ -3089,6 +4885,19 @@
       secretPill.style.display = 'inline-block';
     } else {
       secretPill.style.display = 'none';
+    }
+
+    const bonusPill = document.getElementById('react-bonus-pill');
+    if (bonusPill) {
+      if (brainFreezeBonus > 0) {
+        bonusPill.textContent = `❄️ Brain-Freeze Fresh (+$${brainFreezeBonus})`;
+        bonusPill.style.display = 'inline-block';
+      } else if (shift.cuisine.id === 'japanese' && shift.streak >= 5 && quality !== 'sloppy') {
+        bonusPill.textContent = '✨ Omakase Precision Streak (+15% Ceiling)';
+        bonusPill.style.display = 'inline-block';
+      } else {
+        bonusPill.style.display = 'none';
+      }
     }
 
     document.getElementById('react-quote').textContent = `“${quote}”`;
@@ -3141,6 +4950,20 @@
       // 2. Customer Patience (never rage-quits)
       if (shift.ticket && shift.ticket.patience > 0) {
         shift.ticket.patience = Math.max(0, shift.ticket.patience - dt);
+      }
+
+      // 2b. Ice Cream Shop Live Melt Clock
+      if (shift.cuisine && shift.cuisine.id === 'icecream' && shift.ticket && shift.ticket.meltActive && shift.ticket.melt < 1) {
+        const dur = shift.ticket.meltDurationSec || 25;
+        shift.ticket.melt = Math.min(1, shift.ticket.melt + dt / dur);
+        if (shift.ticket.melt >= 0.70 && shift.ticket.melt < 1 && ts - (shift.ticket.lastMeltTickSound || 0) > 1650) {
+          shift.ticket.lastMeltTickSound = ts;
+          SFX.meltDrip();
+        }
+        if (shift.ticket.melt >= 1 && !shift.ticket.meltedSloppy) {
+          shift.ticket.meltedSloppy = true;
+          triggerSloppyMistake('ice_melted');
+        }
       }
 
       // 3. Active QTE animations
@@ -3205,6 +5028,94 @@
           q.pos = 1.0;
           q.holding = false;
           resolveTempQTE();
+        }
+      } else if (q && q.type === 'bake' && q.holding && !q.resolved) {
+        q.pos += q.rate * dt;
+        const needle = document.getElementById('qte-bake-needle');
+        if (needle) needle.style.left = `${Math.min(100, q.pos * 100).toFixed(2)}%`;
+        if (ts - q.lastSound > 130) {
+          q.lastSound = ts;
+          SFX.ovenCrackle(Math.min(1, q.pos));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.pos), 'bake', []);
+        }
+        if (q.pos >= 1.0) {
+          q.pos = 1.0;
+          q.holding = false;
+          resolveBakeQTE();
+        }
+      } else if (q && q.type === 'saywhen' && !q.resolved) {
+        if (q.holding) {
+          q.fill = Math.min(1.0, q.fill + q.rate * dt);
+          const fillEl = document.getElementById('qte-saywhen-fill');
+          if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+          if (ts - q.lastSound > 115) {
+            q.lastSound = ts;
+            SFX.cheeseGrate();
+            const item = shift.ticket.items[shift.ticket.itemIdx];
+            renderLiveStage(item, q.fill, 'saywhen', []);
+          }
+          if (!q.whenTriggered && q.fill >= q.targetFill) {
+            q.whenTriggered = true;
+            q.whenTriggeredAt = performance.now();
+            SFX.whenDing();
+            const bub = document.getElementById('qte-when-bubble');
+            if (bub) {
+              bub.textContent = '🗣️ “WHEN!!”';
+              bub.classList.add('active-when');
+            }
+            const stopBtn = document.getElementById('qte-saywhen-stop');
+            if (stopBtn) stopBtn.style.display = 'flex';
+          }
+          if (q.fill >= 1.0 || (q.whenTriggered && (performance.now() - q.whenTriggeredAt) > 1350)) {
+            q.holding = false;
+            resolveSayWhenQTE(true);
+          }
+        }
+      } else if (q && q.type === 'fold' && q.style === 'quesadilla' && q.holding && !q.resolved) {
+        q.fill += q.rate * dt;
+        const fillEl = document.getElementById('qte-fold-fill');
+        if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+        if (ts - q.lastSound > 130) {
+          q.lastSound = ts;
+          SFX.sizzleRamp(Math.min(1, q.fill));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.fill), 'fold', []);
+        }
+        if (q.fill >= 1.0) {
+          q.fill = 1.0;
+          q.holding = false;
+          resolveFoldPressQTE();
+        }
+      } else if (q && q.type === 'ramen_balance' && q.holding && !q.resolved) {
+        q.fill += q.rate * dt;
+        const fillEl = document.getElementById('qte-ramen-fill');
+        if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+        if (ts - q.lastSound > 130) {
+          q.lastSound = ts;
+          SFX.pourTick(Math.min(1, q.fill));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.fill), 'ramen_balance', []);
+        }
+        if (q.fill >= 1.0) {
+          q.fill = 1.0;
+          q.holding = false;
+          resolveRamenBalanceQTE();
+        }
+      } else if (q && q.type === 'swirl_cap' && q.holding && !q.resolved) {
+        q.fill += q.rate * dt;
+        const fillEl = document.getElementById('qte-swirl-fill');
+        if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+        if (ts - q.lastSound > 125) {
+          q.lastSound = ts;
+          SFX.pourTick(Math.min(1, q.fill));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.fill), 'swirl_cap', []);
+        }
+        if (q.fill >= 1.0) {
+          q.fill = 1.0;
+          q.holding = false;
+          resolveSwirlCapQTE();
         }
       }
 

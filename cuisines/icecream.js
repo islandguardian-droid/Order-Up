@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Ice Cream Shop Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — Ice Cream Shop Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -23,7 +23,7 @@
     name: 'Ice Cream Shop',
     emoji: '🍦',
     accent: '#CE376B',
-    tagline: 'Velvety swirls, warm fudge & waffle cone nostalgia.',
+    tagline: 'Strict scoop towers, velvet swirls & beat-the-melt chill.',
     venues: ['Scoop Cart', 'Creamery Window', 'Retro Parlor', 'Artisan Gelateria', 'Palace Confectionery'],
     heroDish: 'ic_soft_serve',
     drinkFlavors: FLOAT_FLAVORS,
@@ -37,7 +37,7 @@
         id: 'ic_soft_serve', name: 'Soft-Serve Swirl', cuisine: 'icecream', type: 'main', tier: 1,
         basePrice: 8, unlockCost: 0,
         steps: [
-          { type: 'hold', label: 'Pull Perfect Swirl' },
+          { type: 'swirl_cap', label: 'Pull Velvet Swirl' },
           { type: 'build', label: 'Top Cone' }
         ],
         baseIngredients: ['Waffle Cone', 'Vanilla Swirl', 'Sprinkles', 'Choc Dip'],
@@ -48,9 +48,11 @@
         id: 'ic_double_cone', name: 'Double Scoop Cone', cuisine: 'icecream', type: 'main', tier: 2,
         basePrice: 11, unlockCost: 110,
         steps: [
-          { type: 'tap', label: 'Pack Scoops', taps: 5 },
-          { type: 'build', label: 'Stack & Crown' }
+          { type: 'scoop_tower', label: 'Stack Scoop Order' },
+          { type: 'build', label: 'Crown Cone' }
         ],
+        scoopCount: 2,
+        scoopPool: ['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop', 'Mint Chip'],
         baseIngredients: ['Waffle Cone', 'Choc Scoop', 'Berry Scoop', 'Sprinkles', 'Cherry'],
         allowedMods: [{ kind: 'NO', item: 'Cherry' }, { kind: 'EXTRA', item: 'Sprinkles' }, { kind: 'EXTRA', item: 'Hot Fudge' }],
         svgRecipe: { shape: 'double_cone', cone: '#D99445', scoop1: '#6B3E26', scoop2: '#E84A7F', cherry: true }
@@ -59,10 +61,11 @@
         id: 'ic_banana_split', name: 'Classic Banana Split', cuisine: 'icecream', type: 'main', tier: 3,
         basePrice: 16, unlockCost: 245,
         steps: [
-          { type: 'tap', label: 'Split & Scoop', taps: 5 },
-          { type: 'hold', label: 'Drizzle Fudge' },
+          { type: 'scoop_tower', label: 'Stack Split Scoops' },
           { type: 'build', label: 'Crown Split' }
         ],
+        scoopCount: 3,
+        scoopPool: ['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop', 'Mint Chip'],
         baseIngredients: ['Banana', 'Choc Scoop', 'Berry Scoop', 'Whipped Cream', 'Nuts', 'Cherry'],
         allowedMods: [{ kind: 'NO', item: 'Nuts' }, { kind: 'EXTRA', item: 'Whipped Cream' }, { kind: 'NO', item: 'Cherry' }],
         svgRecipe: { shape: 'banana_split', s1: '#FFF6DC', s2: '#6B3E26', s3: '#F472B6', banana: '#FDE047' }
@@ -72,9 +75,11 @@
         basePrice: 21, unlockCost: 520,
         steps: [
           { type: 'sweetspot', label: 'Warm Brownie' },
-          { type: 'hold', label: 'Pour Hot Fudge' },
-          { type: 'build', label: 'Build Sundae' }
+          { type: 'scoop_tower', label: 'Stack Sundae Scoops' },
+          { type: 'hold', label: 'Pour Hot Fudge' }
         ],
+        scoopCount: 2,
+        scoopPool: ['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop'],
         baseIngredients: ['Warm Brownie', 'Vanilla Swirl', 'Hot Fudge', 'Whipped Cream', 'Nuts', 'Cherry'],
         allowedMods: [{ kind: 'NO', item: 'Nuts' }, { kind: 'EXTRA', item: 'Hot Fudge' }, { kind: 'EXTRA', item: 'Whipped Cream' }],
         svgRecipe: { shape: 'sundae', brownie: '#452315', scoop: '#FFF8E6', fudge: '#2E140B', cherry: true }
@@ -83,11 +88,12 @@
         id: 'ic_gelato_flight', name: 'Artisanal Gelato Flight', cuisine: 'icecream', type: 'main', tier: 5, unlockTier: 4,
         basePrice: 29, unlockCost: 940,
         steps: [
-          { type: 'tap', label: 'Paddle Churn', taps: 6 },
+          { type: 'scoop_tower', label: 'Plate Gelato Order' },
           { type: 'sweetspot', label: 'Temper Texture' },
-          { type: 'hold', label: 'Ribbon Swirl' },
-          { type: 'build', label: 'Plate Flight' }
+          { type: 'build', label: 'Garnish Flight' }
         ],
+        scoopCount: 3,
+        scoopPool: ['Pistachio', 'Stracciatella', 'Berry Scoop', 'Choc Scoop'],
         baseIngredients: ['Pistachio', 'Stracciatella', 'Berry Scoop', 'Wafer', 'Nuts'],
         allowedMods: [{ kind: 'NO', item: 'Nuts' }, { kind: 'EXTRA', item: 'Wafer' }],
         svgRecipe: { shape: 'gelato_flight', g1: '#84CC16', g2: '#F1F5F9', g3: '#E11D48', wafer: '#D99445' }
@@ -127,7 +133,7 @@
         basePrice: 5, unlockCost: 45,
         steps: [
           { type: 'drink', label: 'Pour Float Base' },
-          { type: 'tap', label: 'Float Scoop', taps: 3 }
+          { type: 'swirl_cap', label: 'Cap Float Foam' }
         ],
         drinkConfig: { mode: 'iced', flavors: FLOAT_FLAVORS },
         baseIngredients: [],
@@ -139,7 +145,7 @@
         basePrice: 6, unlockCost: 115,
         steps: [
           { type: 'drink', label: 'Pour Cold Brew' },
-          { type: 'tap', label: 'Drop Vanilla', taps: 3 }
+          { type: 'swirl_cap', label: 'Cap Cold-Brew Foam' }
         ],
         drinkConfig: { mode: 'iced', flavors: FLOAT_FLAVORS },
         baseIngredients: [],
@@ -149,7 +155,10 @@
       {
         id: 'ic_berry_fizz', name: 'Berry Sorbet Fizz', cuisine: 'icecream', type: 'drink', tier: 3,
         basePrice: 8, unlockCost: 205,
-        steps: [{ type: 'drink', label: 'Pour Parlor Fizz' }],
+        steps: [
+          { type: 'drink', label: 'Pour Parlor Fizz' },
+          { type: 'swirl_cap', label: 'Cap Sorbet Foam' }
+        ],
         drinkConfig: { mode: 'iced', flavors: FLOAT_FLAVORS },
         baseIngredients: [],
         allowedMods: [],
@@ -187,7 +196,7 @@
         hint: 'Unlock Cold Brew Float — coffee fanatics drown a towering Soft-Serve Swirl in hot dark roast!',
         customerQuip: 'Psst… swirl soft-serve in a cup and pour hot dark roast over it! Hook me up!',
         steps: [
-          { type: 'hold', label: 'Swirl Velvet Base' },
+          { type: 'swirl_cap', label: 'Swirl Velvet Base' },
           { type: 'drink', label: 'Pour Hot Espresso' }
         ],
         drinkConfig: { mode: 'hot', flavors: AFFOGATO_ROASTS },
@@ -225,9 +234,11 @@
         hint: 'Unlock Double Scoop Cone — daring diners challenge you to balance a forbidden third scoop!',
         customerQuip: 'I double-dog dare you: stack a secret Triple-Decker Waffle Tower for me!',
         steps: [
-          { type: 'tap', label: 'Triple Scoop', taps: 6 },
-          { type: 'build', label: 'Balance Tower' }
+          { type: 'scoop_tower', label: 'Stack Triple Tower' },
+          { type: 'build', label: 'Crown Tower' }
         ],
+        scoopCount: 3,
+        scoopPool: ['Vanilla Scoop', 'Choc Scoop', 'Berry Scoop', 'Mint Chip'],
         baseIngredients: ['Waffle Cone', 'Vanilla Swirl', 'Choc Scoop', 'Berry Scoop', 'Cherry'],
         allowedMods: [{ kind: 'EXTRA', item: 'Sprinkles' }, { kind: 'NO', item: 'Cherry' }],
         svgRecipe: { shape: 'banana_split', s1: '#FFF9E8', s2: '#6B3E26', s3: '#E84A7F', banana: '#D99445' }
