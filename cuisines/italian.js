@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Italian Cuisine Module (v1.2.0) */
+/* Order Up — Italian Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 
@@ -223,7 +223,7 @@
         prereqs: ['it_meatball_sub', 'it_garlic_knots'],
         basePrice: 16,
         hint: 'Unlock Garlic Knots alongside Meatball Sub — garlic lovers mash both icons into one toasted melt!',
-        customerQuip: 'Buttercup, brush my Meatball Sub in Garlic-Knot butter and double the cheese!',
+        customerQuip: 'Chef, brush my Meatball Sub in Garlic-Knot butter and double the cheese!',
         steps: [
           { type: 'tap', label: 'Brush Garlic Butter', taps: 4 },
           { type: 'sweetspot', label: 'Broil Bubbly' },

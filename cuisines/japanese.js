@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Japanese Cuisine Module (v1.2.0) */
+/* Order Up — Japanese Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 

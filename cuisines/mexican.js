@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Mexican Cuisine Module (v1.2.0) */
+/* Order Up — Mexican Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 
@@ -212,7 +212,7 @@
         prereqs: ['mx_horchata'],
         basePrice: 11,
         hint: 'Unlock Cinnamon Horchata — night owls ask for a dark coffee float right over the cinnamon ice.',
-        customerQuip: 'Need a kick, Buttercup—hit my Horchata with a secret cold-brew float!',
+        customerQuip: 'Need a kick, chef—hit my Horchata with a secret cold-brew float!',
         steps: [
           { type: 'drink', label: 'Pour Horchata Base' },
           { type: 'hold', label: 'Float Cold Brew' }

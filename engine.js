@@ -1,12 +1,13 @@
-/* Order Up, Buttercup — Core Game Engine (v1.2.0)
+/* Order Up — Core Game Engine (v1.2.1)
  * Modular 20-cuisine registry, Slow-Burn Career Pacing, Visual Mod Badges,
  * Transparent PNG Ingredient Stacker, Dynamic 5-Tier Backdrops, and 6 Unique Cuisine Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.2.0';
-  const SAVE_KEY = 'order_up_buttercup_v1_save';
+  const APP_VERSION = 'v1.2.1';
+  const SAVE_KEY = 'order_up_v1_save';
+  const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
   const SHIFT_DURATION_SEC = 120;
   const MAX_UPGRADE_LEVEL = 10;
 
@@ -192,7 +193,7 @@
     ],
     drink_too_much_ice: [
       'Bro, this cup is 90% glacier and two drops of soda!',
-      'Did the Titanic sink in my drink? Too much ice, Buttercup!',
+      'Did the Titanic sink in my drink? Too much ice, chef!',
       'Hope I’m thirsty for solid water—that’s a mountain of ice!'
     ],
     drink_wrong_ice: [
@@ -201,7 +202,7 @@
     ],
     drink_wrong_whip: [
       'Hey! My whipped-cream request got totally lost in translation!',
-      'Not the whip level I asked for, Buttercup—cheeky!'
+      'Not the whip level I asked for, chef—cheeky!'
     ],
     drink_wrong_syrup: [
       'Wait… this is mystery syrup! Not the flavor on my ticket!',
@@ -215,14 +216,14 @@
     ],
     drink_underfill: [
       'What happened to the top half of my cup? Evaporation?!',
-      'Half a drink for full price? Bold strategy, Buttercup.'
+      'Half a drink for full price? Bold strategy, chef.'
     ],
     build_wrong: [
       'I literally crossed that ingredient out—and you put it right on top!',
       'Guess my "NO" request was treated as a polite suggestion, huh?'
     ],
     half_wrong: [
-      'Half-and-half means SEPARATE halves, Buttercup! Now my friend and I have to negotiate!',
+      'Half-and-half means SEPARATE halves, chef! Now my friend and I have to negotiate!',
       'You put my toppings on the wrong half of the pie! Pizza diplomacy is in shambles!'
     ],
     bake_under: [
@@ -235,7 +236,7 @@
     ],
     slice_messy: [
       'Did a toddler cut this pie? One slice is the size of a steering wheel!',
-      'Picasso-style pizza slices! Bold geometry, Buttercup!'
+      'Picasso-style pizza slices! Bold geometry, chef!'
     ],
     stir_under: [
       'Crunchy pasta?! Did you boil this in thoughts and prayers?',
@@ -247,14 +248,14 @@
     ],
     saywhen_snowdrift: [
       'Whoa, did it snow in Tuscany?! I can’t even find my pasta under this cheese drift!',
-      'I yelled WHEN three snowstorms ago, Buttercup! Need a shovel for this Parm!'
+      'I yelled WHEN three snowstorms ago, chef! Need a shovel for this Parm!'
     ],
     salsa_diablo: [
       'MY MOUTH IS ON FIRE!! I asked for Mild Verde, call the fire department!',
       'DIABLO?! Are you trying to launch me into orbit, chef?! Water!!'
     ],
     salsa_wrong: [
-      'Wrong salsa heat, Buttercup—my tastebuds were NOT briefed on this plot twist!',
+      'Wrong salsa heat, chef—my tastebuds were NOT briefed on this plot twist!',
       'Definitely not the chili level on my ticket, cheeky chef!'
     ],
     fold_messy: [
@@ -267,7 +268,7 @@
     ],
     ramen_firmness: [
       'Wrong noodle firmness! A ramen purist knows on the very first slurp!',
-      'I asked for my exact noodle texture, Buttercup—still slurping it though!'
+      'I asked for my exact noodle texture, chef—still slurping it though!'
     ],
     ramen_broth: [
       'Broth tsunami across the cedar counter! Grab a towel!',
@@ -275,7 +276,7 @@
     ],
     scoop_order: [
       'I said that flavor on the BOTTOM! My cone architecture is ruined!',
-      'Wrong scoop order, Buttercup! Every true ice-cream pro eats bottom-to-top!'
+      'Wrong scoop order, chef! Every true ice-cream pro eats bottom-to-top!'
     ],
     ice_melted: [
       'Nice warm soup cone, chef. Got a straw for this puddle?',
@@ -387,7 +388,7 @@
       tipMult: 1.30,
       modBias: 0.25,
       appearance: { skin: '#F6CFAF', hair: '#B45309', shirt: '#9D174D', accessory: 'glasses', hairStyle: 'bob' },
-      greetings: ['Lighting is decent… impress my 412 followers.', 'I read the menu twice. Follow my notes!', 'My keyboard is warmed up, Buttercup.'],
+      greetings: ['Lighting is decent… impress my 412 followers.', 'I read the menu twice. Follow my notes!', 'My keyboard is warmed up, chef.'],
       perfect: ['OMG—aesthetic, crisp, accurate! 5-star review incoming!', 'Wait… no notes?! Updating my Top 10 list!', 'Chef’s kiss! My followers are gonna lose it.'],
       good: ['Four stars—strong flavor, minor plating drama.', 'Respectable! Definitely bookmark-worthy.', 'Good crunch, decent vibes. I’ll allow it.'],
       sloppy: ['Oh honey… my review is going to have *paragraphs*.', 'Bold choice ignoring culinary physics. 2 stars.', 'Did you drop this on the counter first? Asking for Yelp.']
@@ -424,7 +425,7 @@
       modBias: -0.05,
       appearance: { skin: '#DDA984', hair: '#6B7280', shirt: '#78350F', accessory: 'cap', hairStyle: 'short' },
       greetings: ['Same booth, same hunger. Hit me, kid.', 'You’re the only kitchen in town that gets me.', 'Long night shift. Fire up the good stuff.'],
-      perfect: ['Now THAT’S why I never go anywhere else.', 'Pure diner poetry. Never change, Buttercup.', 'Spot-on as always. You’ve got the magic touch.'],
+      perfect: ['Now THAT’S why I never go anywhere else.', 'Pure diner poetry. Never change, chef.', 'Spot-on as always. You’ve got the magic touch.'],
       good: ['Hot, hearty, honest. Gets the job done.', 'Good grub, fair price. See ya tomorrow.', 'Can’t beat a warm plate at this hour.'],
       sloppy: ['Heh, little rough around the edges—like me before coffee.', 'I’ve eaten worse at 3 AM, kid. Try again tomorrow.', 'Bit charred, bit lopsided… builds character I guess.']
     },
@@ -513,8 +514,8 @@
       name: 'Antonius "The Palate" Vance',
       title: 'World Culinary Sovereign',
       appearance: { skin: '#C68B66', hair: '#1F2937', shirt: '#854D0E', accessory: 'crown', hairStyle: 'short' },
-      greeting: 'Legends speak of this flagship. Serve me perfection, Buttercup.',
-      pass: 'Magnificent!! I bestow upon you the Golden Buttercup Seal of Culinary Immortality!',
+      greeting: 'Legends speak of this flagship. Serve me perfection, chef.',
+      pass: 'Magnificent!! I bestow upon you the Golden Order Up Seal of Culinary Immortality!',
       fail: 'Close to greatness, yet a slip of the wrist! I shall dine again next shift.'
     }
   ];
@@ -607,8 +608,18 @@
   function loadState() {
     try {
       const txt = localStorage.getItem(SAVE_KEY);
-      if (!txt) return migrateState({});
-      return migrateState(JSON.parse(txt));
+      if (txt) {
+        return migrateState(JSON.parse(txt));
+      }
+      const legacyTxt = localStorage.getItem(LEGACY_SAVE_KEY);
+      if (legacyTxt) {
+        const migrated = migrateState(JSON.parse(legacyTxt));
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
+        } catch (_) {}
+        return migrated;
+      }
+      return migrateState({});
     } catch (_) {
       return migrateState({});
     }
@@ -1554,7 +1565,7 @@
     } else if (nextTier && slot.criticPassedTier >= nextTier) {
       criticBadgeHtml = '<span class="critic-pill passed">✓ Critic Passed! Check Kitchen</span>';
     } else if (slot.tier === 5 && slot.goldenSeal) {
-      criticBadgeHtml = '<span class="critic-pill passed">👑 Golden Buttercup Legend!</span>';
+      criticBadgeHtml = '<span class="critic-pill passed">👑 Golden Order Up Legend!</span>';
     } else {
       criticBadgeHtml = `<span class="critic-pill locked">Critic at ★ ${criticInfo.starReq.toFixed(1)}</span>`;
     }
@@ -1811,8 +1822,8 @@
           <div class="card-title">👑 5-Star Flagship Achieved: ${escapeHtml(cuisine.venues[4])}</div>
           <div class="muted" style="margin-top:4px;color:#5C3D0C;">
             ${slot.goldenSeal
-              ? 'You hold the Golden Buttercup Seal! Every critic bows before your spatula.'
-              : 'Reach ★ 4.90 to summon Antonius "The Palate" Vance for the Golden Buttercup Seal!'}
+              ? 'You hold the Golden Order Up Seal! Every critic bows before your spatula.'
+              : 'Reach ★ 4.90 to summon Antonius "The Palate" Vance for the Golden Order Up Seal!'}
           </div>
         </div>
       `;
@@ -1979,7 +1990,7 @@
       <div class="card">
         <div class="card-title-row">
           <div class="card-title">⚙️ Settings &amp; Slots</div>
-          <span class="muted">Order Up, Buttercup ${APP_VERSION}</span>
+          <span class="muted">Order Up ${APP_VERSION}</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px;">
           <button class="btn btn-outline btn-block" id="trophies-mute-btn">
@@ -5214,7 +5225,7 @@
             <strong>${escapeHtml(cr.critic.name)}:</strong> “${escapeHtml(cr.quote)}”
           </div>
           ${cr.passed
-            ? `<div style="font-size:0.76rem;font-weight:800;color:#15803D;">${cr.targetTier <= 5 ? `✓ Critic approved for Tier ${cr.targetTier}! Check Kitchen tab milestones.` : '👑 Golden Buttercup Seal earned!'}</div>`
+            ? `<div style="font-size:0.76rem;font-weight:800;color:#15803D;">${cr.targetTier <= 5 ? `✓ Critic approved for Tier ${cr.targetTier}! Check Kitchen tab milestones.` : '👑 Golden Order Up Seal earned!'}</div>`
             : `<div style="font-size:0.74rem;color:#685A50;">No harsh penalty — ${escapeHtml(cr.critic.name)} will return tomorrow!</div>`
           }
         </div>

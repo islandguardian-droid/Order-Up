@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Ice Cream Shop Cuisine Module (v1.2.0) */
+/* Order Up — Ice Cream Shop Cuisine Module (v1.2.1) */
 (() => {
   'use strict';
 
@@ -30,7 +30,7 @@
     customQuips: [
       'Stack those scoops sky-high and don’t skimp on the hot fudge!',
       'Fresh waffle cones smell like pure summer joy!',
-      'Brain freeze is just a state of mind—hit me, Buttercup!'
+      'Brain freeze is just a state of mind—hit me, chef!'
     ],
     dishes: [
       {
@@ -213,7 +213,7 @@
         prereqs: ['ic_churro_dippers'],
         basePrice: 20,
         hint: 'Unlock Mini Churro Dippers — parlor regulars order cinnamon churros tangled in fudge & whipped cream.',
-        customerQuip: 'Build me an off-menu Churro Bowl Sundae dripping in hot fudge, Buttercup!',
+        customerQuip: 'Build me an off-menu Churro Bowl Sundae dripping in hot fudge, chef!',
         steps: [
           { type: 'sweetspot', label: 'Crisp Churro Bowl' },
           { type: 'hold', label: 'Flood Hot Fudge' },

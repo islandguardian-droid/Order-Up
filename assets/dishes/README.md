@@ -45,7 +45,7 @@ Missing files automatically fall back to the built-in inline SVG art with zero f
 - [ ] `am_secret_cheese_fries.jpg` — Animal-Style Cheese Fries
 - [ ] `am_secret_chili_dog.jpg` — Late-Night Chili Dog
 - [ ] `am_secret_animal_smash.jpg` — Mustard-Fried Animal Smash
-- [ ] `am_secret_dirty_soda.jpg` — Buttercup Dirty Soda
+- [ ] `am_secret_dirty_soda.jpg` — Order Up Dirty Soda
 
 ### 🌮 Mexican (11 Base + 4 Secret)
 **Base Dishes**
