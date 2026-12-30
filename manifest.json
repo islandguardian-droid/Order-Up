@@ -1,7 +1,7 @@
 {
   "name": "Order Up, Buttercup",
   "short_name": "Buttercup",
-  "description": "Cozy, cheeky portrait-first cooking & restaurant simulator with 6 cuisines, 66 dishes, and offline PWA support.",
+  "description": "Cozy, cheeky portrait-first cooking & restaurant simulator with 6 cuisines, 66 base dishes, 24 off-menu secret requests, and offline PWA support.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,3606 @@
+/* Order Up, Buttercup — Core Game Engine (v1.1.0)
+ * Modular 20-cuisine registry, Slow-Burn Career Pacing, Visual Mod Badges,
+ * Custom Drink QTE, 5-Band Temp Gauge, Off-Menu Secret Requests, and 1:1 JPG Asset Pipeline.
+ */
+(() => {
+  'use strict';
+
+  const APP_VERSION = 'v1.1.0';
+  const SAVE_KEY = 'order_up_buttercup_v1_save';
+  const SHIFT_DURATION_SEC = 120;
+  const MAX_UPGRADE_LEVEL = 10;
+
+  const SFX = window.SFX || {
+    unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
+    uiClick() {}, chop() {}, pop() {}, iceClink() {}, sizzle() {}, sizzleRamp() {},
+    pourTick() {}, sweetPerfect() {}, sweetGood() {}, sloppy() {}, bell() {},
+    cash() {}, secretChime() {}, critic() {}, upgrade() {}
+  };
+
+  /* =====================================================================
+     1. MODULAR CUISINE REGISTRY (FUTURE-PROOF FOR 20+ CUISINES)
+     ===================================================================== */
+  const REGISTRY = window.OUB_CUISINES || {};
+  const ORDERED_IDS = (Array.isArray(window.OUB_CUISINE_ORDER) ? window.OUB_CUISINE_ORDER : [])
+    .filter((id) => REGISTRY[id]);
+  for (const id of Object.keys(REGISTRY)) {
+    if (!ORDERED_IDS.includes(id)) ORDERED_IDS.push(id);
+  }
+
+  const CUISINES = ORDERED_IDS.map((id) => REGISTRY[id]);
+  const CUISINE_MAP = Object.fromEntries(CUISINES.map((c) => [c.id, c]));
+
+  const DISHES = [];
+  const SECRET_DISHES = [];
+  for (const c of CUISINES) {
+    if (Array.isArray(c.dishes)) {
+      for (const d of c.dishes) DISHES.push(d);
+    }
+    if (Array.isArray(c.secretDishes)) {
+      for (const s of c.secretDishes) SECRET_DISHES.push(s);
+    }
+  }
+  const ALL_DISHES = DISHES.concat(SECRET_DISHES);
+  const DISH_MAP = Object.fromEntries(ALL_DISHES.map((d) => [d.id, d]));
+
+  /* =====================================================================
+     2. SLOW-BURN PROGRESSION, UPGRADES, EVENTS, CUSTOMERS, ROASTS
+     ===================================================================== */
+  const TIER_STAR_CAPS = {
+    1: 0.14,
+    2: 0.12,
+    3: 0.10,
+    4: 0.08,
+    5: 0.06
+  };
+
+  const TIER_REQUIREMENTS = {
+    2: { stars: 2.0, cost: 320, criticIdx: 0, minDishes: 3, minUpgrades: 3, minHelpers: 0 },
+    3: { stars: 3.0, cost: 750, criticIdx: 1, minDishes: 5, minUpgrades: 8, minHelpers: 0 },
+    4: { stars: 4.0, cost: 1650, criticIdx: 2, minDishes: 8, minUpgrades: 14, minHelpers: 1 },
+    5: { stars: 4.8, cost: 3400, criticIdx: 3, minDishes: 11, minUpgrades: 22, minHelpers: 2 }
+  };
+
+  const GEAR_DEFS = [
+    {
+      id: 'knives', name: 'Sharp Knives', icon: '🔪',
+      desc: 'Shaves rapid taps off chop, smash & scoop steps (Lv 1-10).',
+      costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
+    },
+    {
+      id: 'heat', name: 'Steady Heat', icon: '🔥',
+      desc: 'Widens sweet-spot & 5-band Temp Gauge target zones (Lv 1-10).',
+      costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
+    },
+    {
+      id: 'spout', name: 'Precision Spout', icon: '🫗',
+      desc: 'Smoother pour control & wider Drink / Hold target bands (Lv 1-10).',
+      costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
+    },
+    {
+      id: 'lamp', name: 'Heat Lamp', icon: '💡',
+      desc: 'Slows customer patience decay so tips stay Blazing (Lv 1-10).',
+      costs: [55, 110, 195, 310, 470, 680, 950, 1300, 1750]
+    }
+  ];
+
+  const INGREDIENT_QUALITY_COSTS = [65, 135, 240, 380, 560, 800, 1100, 1500, 2000];
+
+  const HELPER_DEFS = [
+    { id: 'prepCook', name: 'Prep Cook', icon: '🧑‍🍳', tierReq: 3, cost: 360, desc: 'Auto-shaves 1 tap off every chop, smash, or scoop step.' },
+    { id: 'busser', name: 'Friendly Busser', icon: '🛎️', tierReq: 3, cost: 440, desc: '+15% extra ticket patience for every customer.' },
+    { id: 'expediter', name: 'Line Expediter', icon: '📋', tierReq: 3, cost: 540, desc: '+15% bonus Flow Streak tip multiplier.' }
+  ];
+
+  const ING_COLORS = {
+    'Bun': '#E2A452', 'Patty': '#6E3721', 'Cheese': '#F6B92B', 'Lettuce': '#3CA34E',
+    'Onions': '#D8B4E2', 'Pickles': '#4C9A2A', 'Tomato': '#DC2626', 'Bacon': '#A62C2B',
+    'BBQ Sauce': '#5C2214', 'Crispy Chicken': '#D9822B', 'Mayo': '#FFF6D6', 'Frank': '#C84B31',
+    'Mustard': '#EAB308', 'Relish': '#3B8F3B', 'Herb Butter': '#FDE047', 'Garlic': '#F7EBD2',
+    'Sea Salt': '#E2E8F0', 'Tortilla': '#F2D08B', 'Carne Asada': '#6E3721', 'Cilantro': '#2F9E44',
+    'Salsa': '#DC2626', 'Guac': '#65A30D', 'Sour Cream': '#F8FAFC', 'Beans': '#5C3A28',
+    'Rice': '#FFFDF5', 'Peppers': '#EA580C', 'Roja Sauce': '#B91C1C', 'Crema': '#FFFBEB',
+    'Hoagie Roll': '#DF9F4D', 'Meatballs': '#7C3220', 'Marinara': '#C82323', 'Provolone': '#FEF3C7',
+    'Basil': '#2F9E44', 'Parmesan': '#FDE68A', 'Pasta': '#F3C669', 'Breaded Chicken': '#D9822B',
+    'Pancetta': '#B93838', 'Egg Yolk': '#F59E0B', 'Black Pepper': '#334155', 'Truffle': '#3F2E26',
+    'Arborio Rice': '#FEF9E7', 'Dough': '#F2D6A7', 'Mozzarella': '#FFFDF0', 'Pepperoni': '#C42021',
+    'Sausage': '#7A3E2D', 'Ricotta': '#FFFDF7', 'Arugula': '#2D8A4E', 'Seasoned Rice': '#FFFDF5',
+    'Nori': '#1F362B', 'Salmon': '#FA8072', 'Umeboshi': '#DC2626', 'Chicken Skewer': '#B45309',
+    'Tare Glaze': '#5C2C16', 'Scallions': '#22C55E', 'Pork Katsu': '#D97706', 'Curry Sauce': '#92400E',
+    'Noodles': '#F6D365', 'Chashu Pork': '#9A4A35', 'Soft Egg': '#FBBF24', 'Tuna': '#E11D48',
+    'Tamago': '#FACC15', 'Wasabi': '#65A30D', 'Waffle Cone': '#D99445', 'Vanilla Swirl': '#FFF9E8',
+    'Sprinkles': '#EC4899', 'Choc Dip': '#4A2511', 'Choc Scoop': '#6B3E26', 'Berry Scoop': '#E11D48',
+    'Banana': '#FDE047', 'Hot Fudge': '#3E1F14', 'Whipped Cream': '#FFFFFF', 'Nuts': '#B47B44',
+    'Cherry': '#DC2626', 'Warm Brownie': '#452315', 'Pistachio': '#84CC16', 'Stracciatella': '#E2E8F0',
+    'Wafer': '#D9A05B', 'Spicy Mayo': '#F97316', 'Jalapeños': '#16A34A', 'Chili Oil': '#DC2626'
+  };
+
+  const TEMP_BANDS = [
+    { name: 'Rare', short: 'Rare' },
+    { name: 'Med-Rare', short: 'Med-R' },
+    { name: 'Medium', short: 'Med' },
+    { name: 'Med-Well', short: 'Med-W' },
+    { name: 'Well Done', short: 'Well' }
+  ];
+
+  const ICE_OPTIONS = ['No Ice', 'Reg Ice', 'Extra Ice'];
+  const WHIP_OPTIONS = ['No Whip', 'Reg Whip', 'Extra Whip'];
+
+  const FLAW_TAGS = {
+    tap: 'Under-Prepped',
+    sweetspot: 'Charred',
+    hold: 'Overflowed',
+    build_wrong: 'Wrong Topping',
+    build_short: 'Crooked Stack',
+    drink_too_much_ice: 'Too Much Ice',
+    drink_wrong_ice: 'Wrong Ice',
+    drink_wrong_whip: 'Wrong Whip',
+    drink_wrong_syrup: 'Wrong Syrup',
+    drink_overflow: 'Foam Volcano',
+    drink_underfill: 'Half-Empty Cup',
+    temp_under: 'Still Mooing!',
+    temp_over: 'Hockey Puck'
+  };
+
+  const SPECIFIC_ROASTS = {
+    temp_under: [
+      'This steak is still mooing! Did you just show it a picture of a grill?',
+      'Whoa chef, a good vet could still save this patty!',
+      'I said seared, not "gently whispered over a warm candle."'
+    ],
+    temp_over: [
+      'Congrats, you forged a hockey puck. Stanley Cup awaits!',
+      'I asked for juicy, not a charcoal briquette for next week’s BBQ!',
+      'Careful—if I drop this sear on my foot, I’ll break a toe.'
+    ],
+    drink_too_much_ice: [
+      'Bro, this cup is 90% glacier and two drops of soda!',
+      'Did the Titanic sink in my drink? Too much ice, Buttercup!',
+      'Hope I’m thirsty for solid water—that’s a mountain of ice!'
+    ],
+    drink_wrong_ice: [
+      'I gave you one tiny ice note and you freestyle-improvised it!',
+      'My ice ratio is completely off, chef—still sipping it though.'
+    ],
+    drink_wrong_whip: [
+      'Hey! My whipped-cream request got totally lost in translation!',
+      'Not the whip level I asked for, Buttercup—cheeky!'
+    ],
+    drink_wrong_syrup: [
+      'Wait… this is mystery syrup! Not the flavor on my ticket!',
+      'Plot twist in a cup—definitely the wrong soda flavor, chef!',
+      'Bold flavor swap! Didn’t order this syrup, but I admire the chaos.'
+    ],
+    drink_overflow: [
+      'Foam volcano!! Grab a stack of napkins over here!',
+      'Whoa, it’s fizzing over the rim like a middle-school science fair!',
+      'Sticky fingers guaranteed—that pour went full Mt. Vesuvius!'
+    ],
+    drink_underfill: [
+      'What happened to the top half of my cup? Evaporation?!',
+      'Half a drink for full price? Bold strategy, Buttercup.'
+    ],
+    build_wrong: [
+      'I literally crossed that ingredient out—and you put it right on top!',
+      'Guess my "NO" request was treated as a polite suggestion, huh?'
+    ]
+  };
+
+  const SHIFT_EVENTS = [
+    {
+      id: 'lunch_rush',
+      name: 'Lunch Rush',
+      icon: '⚡',
+      desc: 'Hungry office crowd! Blazing serves pay +20% extra tip.',
+      blazingTipBonus: 0.20,
+      patienceMult: 0.94,
+      baseBonus: 0,
+      starMult: 1.0,
+      comboBonus: 0,
+      favArchetypes: ['commuter', 'tech_bro']
+    },
+    {
+      id: 'truck_rally',
+      name: 'Food Truck Rally',
+      icon: '🎪',
+      desc: 'Street-food festival! +20% base payout on every Main dish.',
+      blazingTipBonus: 0,
+      patienceMult: 1.0,
+      baseBonus: 0.20,
+      starMult: 1.0,
+      comboBonus: 0.1,
+      favArchetypes: ['yelper', 'stoner']
+    },
+    {
+      id: 'date_night',
+      name: 'Date Night',
+      icon: '🕯️',
+      desc: 'Couples dressed to impress! +25% tips across all tickets.',
+      blazingTipBonus: 0.25,
+      patienceMult: 1.04,
+      baseBonus: 0,
+      starMult: 1.05,
+      comboBonus: 0.15,
+      favArchetypes: ['first_date', 'yelper']
+    },
+    {
+      id: 'hangover_sunday',
+      name: 'Hangover Sunday',
+      icon: '🕶️',
+      desc: 'Mellow vibes & big cravings. +20% extra customer patience.',
+      blazingTipBonus: 0.05,
+      patienceMult: 1.20,
+      baseBonus: 0.05,
+      starMult: 1.0,
+      comboBonus: 0.1,
+      favArchetypes: ['stoner', 'regular_3am']
+    },
+    {
+      id: 'rainy_cozy',
+      name: 'Rainy Cozy Day',
+      icon: '☔',
+      desc: 'Warm comfort food weather! +25% patience & +15% Star momentum.',
+      blazingTipBonus: 0.10,
+      patienceMult: 1.25,
+      baseBonus: 0,
+      starMult: 1.15,
+      comboBonus: 0,
+      favArchetypes: ['grandma', 'regular_3am']
+    },
+    {
+      id: 'office_catering',
+      name: 'Office Catering Boom',
+      icon: '💼',
+      desc: 'Big appetites! More combos & +20% bonus on multi-item orders.',
+      blazingTipBonus: 0.05,
+      patienceMult: 1.0,
+      baseBonus: 0.10,
+      starMult: 1.0,
+      comboBonus: 0.30,
+      favArchetypes: ['soccer_mom', 'tech_bro']
+    }
+  ];
+  const EVENT_MAP = Object.fromEntries(SHIFT_EVENTS.map((e) => [e.id, e]));
+
+  const ARCHETYPES = [
+    {
+      id: 'commuter',
+      name: 'Hangry Commuter',
+      patienceMult: 0.88,
+      tipMult: 1.15,
+      modBias: 0.05,
+      appearance: { skin: '#F2C19E', hair: '#3B2820', shirt: '#334155', accessory: 'tie', hairStyle: 'short' },
+      greetings: ['Train leaves in 4 minutes—make it snappy!', 'Running on fumes here, chef!', 'I skipped breakfast. Save my soul.'],
+      perfect: ['Literal lifesaver! Catching my train AND fed!', 'Fastest spatula in the West. Five stars!', 'Instant mood cure. Bless you!'],
+      good: ['Solid fuel! Made it with seconds to spare.', 'Hits the spot. Back to the grind!', 'Pretty quick! My stomach forgives me.'],
+      sloppy: ['Looks like it fell off the subway, still eating it.', 'I have zero time to complain, so… grimace.', 'Chaotic, mildly tragic, yet weirdly edible.']
+    },
+    {
+      id: 'yelper',
+      name: 'Picky Yelper',
+      patienceMult: 0.94,
+      tipMult: 1.30,
+      modBias: 0.25,
+      appearance: { skin: '#F6CFAF', hair: '#B45309', shirt: '#9D174D', accessory: 'glasses', hairStyle: 'bob' },
+      greetings: ['Lighting is decent… impress my 412 followers.', 'I read the menu twice. Follow my notes!', 'My keyboard is warmed up, Buttercup.'],
+      perfect: ['OMG—aesthetic, crisp, accurate! 5-star review incoming!', 'Wait… no notes?! Updating my Top 10 list!', 'Chef’s kiss! My followers are gonna lose it.'],
+      good: ['Four stars—strong flavor, minor plating drama.', 'Respectable! Definitely bookmark-worthy.', 'Good crunch, decent vibes. I’ll allow it.'],
+      sloppy: ['Oh honey… my review is going to have *paragraphs*.', 'Bold choice ignoring culinary physics. 2 stars.', 'Did you drop this on the counter first? Asking for Yelp.']
+    },
+    {
+      id: 'stoner',
+      name: 'Chill Stoner',
+      patienceMult: 1.30,
+      tipMult: 1.25,
+      modBias: -0.1,
+      appearance: { skin: '#E5B28A', hair: '#5C3A21', shirt: '#15803D', accessory: 'beanie', hairStyle: 'long' },
+      greetings: ['Whoa… everything smells like heaven in here, dude.', 'Take your time, man. Time is a flat griddle.', 'Dude. Yes. Whatever’s sizzling right now.'],
+      perfect: ['BRO. I think I just saw sound. Masterpiece!!', 'Whoa… you put magic in this, didn’t you?!', 'Best day of my week. Keep the change, wizard!'],
+      good: ['Yooo this slaps so hard right now.', 'Solid munchies, my friend. Respect.', 'Totally hits the cosmic spot, dude.'],
+      sloppy: ['Haha it’s kinda abstract art… still demolishing it!', 'A little crispy, a little wild—just like me, man.', 'Wait, is it supposed to look like that? Still yummy though.']
+    },
+    {
+      id: 'first_date',
+      name: 'Nervous First Date',
+      patienceMult: 1.0,
+      tipMult: 1.35,
+      modBias: 0.1,
+      appearance: { skin: '#C98A63', hair: '#1E1B18', shirt: '#1D4ED8', accessory: 'blush', hairStyle: 'curly' },
+      greetings: ['Please make this look amazing—I talked this place up!', 'Do I have spinach in my teeth? No? Cool, one order!', 'Trying to act smooth here, help a pal out!'],
+      perfect: ['You just guaranteed me a second date! Huge tip!', 'They literally gasped when it arrived—thank you!!', 'I look like a culinary genius for picking this spot!'],
+      good: ['Crisis averted! Tastes great, smiles all around.', 'Nice save, chef! Conversation is flowing.', 'Really tasty—definitely scoring points tonight.'],
+      sloppy: ['Well… at least we’re bonding over how crooked it is?', 'Oof, I’ll just laugh it off and hope they’re nice.', 'Not quite the romantic centerpiece I pictured…']
+    },
+    {
+      id: 'regular_3am',
+      name: '3 AM Regular',
+      patienceMult: 1.18,
+      tipMult: 1.10,
+      modBias: -0.05,
+      appearance: { skin: '#DDA984', hair: '#6B7280', shirt: '#78350F', accessory: 'cap', hairStyle: 'short' },
+      greetings: ['Same booth, same hunger. Hit me, kid.', 'You’re the only kitchen in town that gets me.', 'Long night shift. Fire up the good stuff.'],
+      perfect: ['Now THAT’S why I never go anywhere else.', 'Pure diner poetry. Never change, Buttercup.', 'Spot-on as always. You’ve got the magic touch.'],
+      good: ['Hot, hearty, honest. Gets the job done.', 'Good grub, fair price. See ya tomorrow.', 'Can’t beat a warm plate at this hour.'],
+      sloppy: ['Heh, little rough around the edges—like me before coffee.', 'I’ve eaten worse at 3 AM, kid. Try again tomorrow.', 'Bit charred, bit lopsided… builds character I guess.']
+    },
+    {
+      id: 'soccer_mom',
+      name: 'Soccer Mom',
+      patienceMult: 0.96,
+      tipMult: 1.20,
+      modBias: 0.2,
+      appearance: { skin: '#F5CBB0', hair: '#D97706', shirt: '#0F766E', accessory: 'visor', hairStyle: 'pony' },
+      greetings: ['Minivan’s idling—gotta feed the squad before practice!', 'Quick order, sweetie! And double-check my tweak!', 'We just won in overtime, bring on the treats!'],
+      perfect: ['Absolute perfection! You’re getting recommended to the whole PTA!', 'Zero complaints from the back seat—miracle worker!', 'So fresh and quick! Gold star for you, hon!'],
+      good: ['Yum! The kids are gonna devour this in two minutes.', 'Great job! Just what we needed between games.', 'Tasty and warm—thanks a bunch!'],
+      sloppy: ['Oh… that’s *creative* plating. Well, we’re late anyway.', 'Hmm, somebody’s gonna notice the missing detail…', 'Bless it, looks like it went through a tackle drill.']
+    },
+    {
+      id: 'tech_bro',
+      name: 'Tech Bro',
+      patienceMult: 0.92,
+      tipMult: 1.40,
+      modBias: 0.15,
+      appearance: { skin: '#ECC09B', hair: '#27272A', shirt: '#475569', accessory: 'vest', hairStyle: 'fade' },
+      greetings: ['Love how you’re disrupting local carbs. Let’s optimize lunch.', 'Putting this on the Series A card—surprise me.', 'High-throughput flavor stack, please!'],
+      perfect: ['10x flavor velocity! Are you raising a seed round?!', 'Frictionless bite UX. Insane product-market fit!', 'This scales. Dropping a massive tip, founder-to-founder!'],
+      good: ['Solid MVP! Good mouthfeel, shippable quality.', 'Clean execution. Definitely iterating in the right direction.', 'Respectable latency and flavor throughput.'],
+      sloppy: ['Feels like a Friday 5 PM deploy… lots of bugs in this bite.', 'Major QA regression on the toppings, my dude.', 'Gonna have to file a ticket on that char level.']
+    },
+    {
+      id: 'grandma',
+      name: 'Sweet Grandma',
+      patienceMult: 1.35,
+      tipMult: 1.15,
+      modBias: -0.05,
+      appearance: { skin: '#F3C9B0', hair: '#E2E8F0', shirt: '#7C3AED', accessory: 'pearls', hairStyle: 'bun' },
+      greetings: ['Hello dearie! Take your sweet time, no rush at all.', 'My, doesn’t your little kitchen smell heavenly!', 'Just a little something delicious for an old foodie.'],
+      perfect: ['Oh my stars, dearie—even better than my Sunday recipe!', 'What a gifted chef you are! Here’s a little extra for your jar.', 'Melt-in-your-mouth lovely! You made my whole afternoon!'],
+      good: ['Why, that’s just delightful, sweetheart. Thank you!', 'Warm and comforting, just how I like it.', 'Lovely job, dear! Keep smiling behind that counter.'],
+      sloppy: ['Oh, bless your heart… you certainly tried your best, dearie!', 'A bit crispy, sweetheart, good thing I brought my strong teeth!', 'Well, it has… personality! Next time will be prettier, hon.']
+    }
+  ];
+
+  const CRITICS = [
+    {
+      id: 'barnaby',
+      targetTier: 2,
+      name: 'Barnaby Sniff',
+      title: 'Local Food Columnist',
+      appearance: { skin: '#F0C0A0', hair: '#57534E', shirt: '#713F12', accessory: 'beret', hairStyle: 'short' },
+      greeting: 'Barnaby Sniff, Weekly Gazette. Show me if this cart deserves a real counter!',
+      pass: 'Shockingly competent! Crisp, soulful, and worthy of a column—and a bigger kitchen!',
+      fail: 'Hmph! Charming hustle, dreadful execution. I shall return tomorrow for a proper taste!'
+    },
+    {
+      id: 'vivienne',
+      targetTier: 3,
+      name: 'Vivienne Velour',
+      title: 'Viral Gastro-Influencer',
+      appearance: { skin: '#D49A74', hair: '#18181B', shirt: '#BE123C', accessory: 'shades', hairStyle: 'bob' },
+      greeting: 'Live to 2 million foodies! Don’t make me edit this out, darling.',
+      pass: 'OBSESSED!! The crunch, the drama, the flavor—you’re going viral! Tier 3 awaits!',
+      fail: 'Yikes, chat… not the slay we hoped for. I’ll give you a redemption arc next shift!'
+    },
+    {
+      id: 'henri',
+      targetTier: 4,
+      name: 'Chef Henri de la Crème',
+      title: 'Retired Culinary Tyrant',
+      appearance: { skin: '#F6CDB2', hair: '#CBD5E1', shirt: '#1E293B', accessory: 'monocle', hairStyle: 'toque' },
+      greeting: 'Bon appétit? We shall see! My palate detects mediocrity at forty paces.',
+      pass: 'Mon Dieu… balance! Heat! Precision! You have earned an upscale dining room!',
+      fail: 'Sacré bleu! A tragedy on a plate! Sharpen your knives—I return on your next shift!'
+    },
+    {
+      id: 'beatrice',
+      targetTier: 5,
+      name: 'Lady Beatrice Sterling',
+      title: 'Diamond Guide Inspector',
+      appearance: { skin: '#F2C6B0', hair: '#E2E8F0', shirt: '#4C1D95', accessory: 'pearls', hairStyle: 'bun' },
+      greeting: 'The Diamond Guide does not hand out Flagship honors lightly. Begin.',
+      pass: 'Exquisite! Truly transcendental craft. Welcome to the 5-Star Flagship pantheon!',
+      fail: 'A noble attempt, yet slightly untidy for a Flagship seal. I shall revisit tomorrow.'
+    },
+    {
+      id: 'antonius',
+      targetTier: 6,
+      name: 'Antonius "The Palate" Vance',
+      title: 'World Culinary Sovereign',
+      appearance: { skin: '#C68B66', hair: '#1F2937', shirt: '#854D0E', accessory: 'crown', hairStyle: 'short' },
+      greeting: 'Legends speak of this flagship. Serve me perfection, Buttercup.',
+      pass: 'Magnificent!! I bestow upon you the Golden Buttercup Seal of Culinary Immortality!',
+      fail: 'Close to greatness, yet a slip of the wrist! I shall dine again next shift.'
+    }
+  ];
+
+  /* =====================================================================
+     3. PERSISTENT MULTI-SLOT SAVE & SAFE v1.0.0 -> v1.1.0 MIGRATION
+     ===================================================================== */
+  function createFreshSlot(cuisineId) {
+    const t1Main = DISHES.find((d) => d.cuisine === cuisineId && d.type === 'main' && d.tier === 1);
+    return {
+      started: false,
+      day: 1,
+      cash: 0,
+      tier: 1,
+      starRating: 1.0,
+      unlockedDishes: t1Main ? [t1Main.id] : [],
+      secretMenuFound: [],
+      gear: { knives: 1, heat: 1, spout: 1, lamp: 1 },
+      ingredientQuality: 1,
+      helpers: { prepCook: false, busser: false, expediter: false },
+      criticPassedTier: 1,
+      goldenSeal: false,
+      dailySpecialId: t1Main ? t1Main.id : null,
+      todayEventId: SHIFT_EVENTS[0].id,
+      stats: {
+        dishesServed: 0,
+        ticketsServed: 0,
+        perfects: 0,
+        goods: 0,
+        sloppies: 0,
+        bestShiftCash: 0,
+        bestStreak: 0,
+        totalEarned: 0,
+        criticsPassed: 0,
+        secretsServed: 0
+      }
+    };
+  }
+
+  function migrateState(raw) {
+    const st = (raw && typeof raw === 'object') ? Object.assign({}, raw) : {};
+    st.version = APP_VERSION;
+    st.muted = !!st.muted;
+    if (st.activeCuisine && !CUISINE_MAP[st.activeCuisine]) {
+      st.activeCuisine = null;
+    }
+    if (!st.slots || typeof st.slots !== 'object') {
+      st.slots = {};
+    }
+    for (const c of CUISINES) {
+      const fresh = createFreshSlot(c.id);
+      const cur = (st.slots[c.id] && typeof st.slots[c.id] === 'object') ? st.slots[c.id] : {};
+      const slot = Object.assign({}, fresh, cur);
+      slot.day = Math.max(1, Number(slot.day) || 1);
+      slot.cash = Math.max(0, Math.round(Number(slot.cash) || 0));
+      slot.tier = Math.min(5, Math.max(1, Number(slot.tier) || 1));
+      slot.starRating = Math.min(5.0, Math.max(1.0, Math.round((Number(slot.starRating) || 1.0) * 100) / 100));
+      slot.ingredientQuality = Math.min(MAX_UPGRADE_LEVEL, Math.max(1, Number(slot.ingredientQuality) || 1));
+      slot.criticPassedTier = Math.max(1, Number(slot.criticPassedTier) || 1);
+      slot.goldenSeal = !!slot.goldenSeal;
+      slot.gear = Object.assign({}, fresh.gear, cur.gear || {});
+      for (const k of ['knives', 'heat', 'spout', 'lamp']) {
+        slot.gear[k] = Math.min(MAX_UPGRADE_LEVEL, Math.max(1, Number(slot.gear[k]) || 1));
+      }
+      slot.helpers = Object.assign({}, fresh.helpers, cur.helpers || {});
+      slot.stats = Object.assign({}, fresh.stats, cur.stats || {});
+      if (!Array.isArray(slot.unlockedDishes)) slot.unlockedDishes = [];
+      const t1Main = DISHES.find((d) => d.cuisine === c.id && d.type === 'main' && d.tier === 1);
+      if (t1Main && !slot.unlockedDishes.includes(t1Main.id)) {
+        slot.unlockedDishes.unshift(t1Main.id);
+      }
+      slot.unlockedDishes = Array.from(new Set(
+        slot.unlockedDishes.filter((id) => DISH_MAP[id] && DISH_MAP[id].cuisine === c.id && DISH_MAP[id].type !== 'secret')
+      ));
+      const validSecretIds = new Set((c.secretDishes || []).map((sd) => sd.id));
+      slot.secretMenuFound = Array.isArray(cur.secretMenuFound)
+        ? Array.from(new Set(cur.secretMenuFound.filter((id) => validSecretIds.has(id))))
+        : [];
+      if (!slot.dailySpecialId || !slot.unlockedDishes.includes(slot.dailySpecialId)) {
+        slot.dailySpecialId = slot.unlockedDishes[0];
+      }
+      if (!EVENT_MAP[slot.todayEventId]) {
+        slot.todayEventId = SHIFT_EVENTS[0].id;
+      }
+      st.slots[c.id] = slot;
+    }
+    return st;
+  }
+
+  function loadState() {
+    try {
+      const txt = localStorage.getItem(SAVE_KEY);
+      if (!txt) return migrateState({});
+      return migrateState(JSON.parse(txt));
+    } catch (_) {
+      return migrateState({});
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  let state = loadState();
+  let currentTab = 'service';
+  let confirmCallback = null;
+  let toastTimer = null;
+
+  /* =====================================================================
+     4. SHARED DISH VISUAL RENDERER (1:1 JPG PIPELINE + LIVE LAYERED SVG)
+     ===================================================================== */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normalizeIng(str) {
+    return String(str || '').trim().toLowerCase();
+  }
+
+  function buildDishSVG(dish, opts = {}) {
+    const r = dish.svgRecipe || { shape: 'burger' };
+    const finished = opts.finished !== false;
+    const progress = finished ? 1 : Math.max(0, Math.min(1, opts.progress || 0));
+    const stepType = opts.stepType || '';
+    const built = Array.isArray(opts.builtIngredients) ? opts.builtIngredients : [];
+    const hasFlaw = !!opts.flaw;
+
+    const showSear = finished
+      || ((stepType === 'sweetspot' || stepType === 'temp') && progress > 0.25)
+      || (opts.stepIndex || 0) >= 1;
+    const layerCount = finished ? 6 : Math.max(1, built.length + (opts.stepIndex || 0));
+    const fillPct = finished
+      ? 0.84
+      : ((stepType === 'hold' || stepType === 'drink') ? Math.max(0.08, Math.min(0.98, progress)) : 0.72);
+    const tiltTransform = hasFlaw ? ' transform="rotate(-6 60 60)"' : '';
+
+    let inner = '';
+    inner += '<ellipse cx="60" cy="100" rx="44" ry="10" fill="rgba(45,30,18,0.14)"/>';
+
+    if (r.shape === 'burger') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M22 80 Q60 92 98 80 L94 90 Q60 99 26 90 Z" fill="${r.bun}" stroke="#6B3E16" stroke-width="2.5"/>`;
+      if (finished || layerCount >= 1) {
+        inner += `<path d="M20 76 Q30 70 40 76 Q50 70 60 76 Q70 70 80 76 Q90 70 100 76 Q90 83 80 79 Q60 85 40 79 Q28 83 20 76 Z" fill="${r.accent}" stroke="#1E6B32" stroke-width="2"/>`;
+      }
+      inner += `<rect x="22" y="63" width="76" height="15" rx="7" fill="${r.patty}" stroke="#3B1A0D" stroke-width="2.5"/>`;
+      if (showSear) {
+        inner += '<path d="M35 66 L41 75 M52 66 L58 75 M69 66 L75 75 M84 66 L88 74" stroke="#2D1008" stroke-width="2.5" stroke-linecap="round"/>';
+      }
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M22 63 L98 63 L92 73 L76 68 L62 76 L46 68 L29 73 Z" fill="${r.cheese}" stroke="#A66B0B" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+      if (r.double && (finished || layerCount >= 3)) {
+        inner += `<rect x="24" y="51" width="72" height="13" rx="6" fill="${r.patty}" stroke="#3B1A0D" stroke-width="2.2"/>`;
+        inner += '<path d="M26 52 Q42 46 60 51 Q78 46 94 52" fill="none" stroke="#991B1B" stroke-width="5" stroke-linecap="round"/>';
+      }
+      const topY = r.double ? 48 : 58;
+      if (finished || layerCount >= 3) {
+        inner += `<path d="M22 ${topY} C22 ${topY - 29} 98 ${topY - 29} 98 ${topY} Z" fill="${r.bun}" stroke="#6B3E16" stroke-width="2.5"/>`;
+        inner += `<ellipse cx="44" cy="${topY - 14}" rx="3.2" ry="1.8" fill="#FFF7D6" transform="rotate(-18 44 ${topY - 14})"/>`;
+        inner += `<ellipse cx="60" cy="${topY - 18}" rx="3.2" ry="1.8" fill="#FFF7D6"/>`;
+        inner += `<ellipse cx="76" cy="${topY - 13}" rx="3.2" ry="1.8" fill="#FFF7D6" transform="rotate(18 76 ${topY - 13})"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'hotdog') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<rect x="16" y="52" width="88" height="34" rx="16" fill="${r.bun}" stroke="#7A4618" stroke-width="2.5"/>`;
+      inner += `<rect x="10" y="56" width="100" height="19" rx="9.5" fill="${r.frank}" stroke="#6B1E11" stroke-width="2.5"/>`;
+      if (showSear) {
+        inner += '<path d="M26 59 L30 72 M46 59 L50 72 M66 59 L70 72 M86 59 L90 72" stroke="#5A1A0E" stroke-width="2.2" stroke-linecap="round"/>';
+      }
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M20 65 Q28 57 36 65 T52 65 T68 65 T84 65 T100 65" fill="none" stroke="${r.sauce}" stroke-width="4.5" stroke-linecap="round"/>`;
+        inner += `<circle cx="38" cy="56" r="3" fill="${r.garnish}"/><circle cx="62" cy="55" r="3" fill="${r.garnish}"/><circle cx="82" cy="56" r="3" fill="${r.garnish}"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'steak') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<ellipse cx="60" cy="68" rx="48" ry="28" fill="#2A2421" stroke="#52463E" stroke-width="3"/>';
+      inner += `<path d="M24 68 C22 50 48 42 74 46 C96 49 102 68 92 80 C82 90 30 88 24 68 Z" fill="${r.meat}" stroke="#3A150B" stroke-width="2.5"/>`;
+      if (showSear) {
+        inner += `<path d="M36 56 L54 78 M52 52 L72 78 M68 52 L84 74 M36 74 L74 52 M48 80 L86 58" stroke="${r.sear}" stroke-width="2.8" stroke-linecap="round"/>`;
+      }
+      if (finished || layerCount >= 2) {
+        inner += `<ellipse cx="62" cy="64" rx="12" ry="7" fill="${r.butter}" stroke="#CA8A04" stroke-width="1.8"/>`;
+        inner += `<path d="M56 54 Q66 44 78 48" fill="none" stroke="${r.herb}" stroke-width="3" stroke-linecap="round"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'tacos') {
+      inner += `<g${tiltTransform}>`;
+      [-16, 14].forEach((dx, idx) => {
+        inner += `<g transform="translate(${dx},${idx * 4})">`;
+        inner += `<path d="M26 78 C26 44 78 44 78 78 Z" fill="${r.shell}" stroke="#9A6B21" stroke-width="2.5"/>`;
+        inner += `<path d="M32 70 Q52 52 72 70" fill="${r.meat}" stroke="#441E0F" stroke-width="2"/>`;
+        if (finished || layerCount >= 2) {
+          inner += `<circle cx="44" cy="60" r="4" fill="${r.salsa}"/><circle cx="58" cy="58" r="4" fill="${r.herb}"/><circle cx="64" cy="64" r="3.5" fill="#FFF7D6"/>`;
+        }
+        inner += '<path d="M28 78 Q52 84 76 78" fill="none" stroke="#9A6B21" stroke-width="2.5"/>';
+        inner += '</g>';
+      });
+      inner += '<path d="M84 82 A12 12 0 0 1 104 72 Z" fill="#84CC16" stroke="#365314" stroke-width="2"/>';
+      inner += '</g>';
+    } else if (r.shape === 'quesadilla') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M18 82 L60 30 L102 82 Z" fill="${r.shell}" stroke="#9A6B21" stroke-width="2.5" stroke-linejoin="round"/>`;
+      if (showSear) {
+        inner += '<circle cx="54" cy="56" r="4" fill="#9A5B1A" opacity="0.5"/><circle cx="70" cy="68" r="5" fill="#9A5B1A" opacity="0.45"/><circle cx="44" cy="70" r="3.5" fill="#9A5B1A" opacity="0.45"/>';
+      }
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M22 82 L98 82 L90 88 L30 88 Z" fill="${r.cheese}" stroke="#B45309" stroke-width="2"/>`;
+        inner += `<circle cx="92" cy="48" r="11" fill="${r.dip}" stroke="#7F1D1D" stroke-width="2"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'burrito') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<rect x="18" y="42" width="84" height="40" rx="18" fill="${r.shell}" stroke="#9A6B21" stroke-width="2.5" transform="rotate(-12 60 62)"/>`;
+      inner += '<path d="M20 66 L54 58 L60 88 L26 94 Z" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/>';
+      inner += '<ellipse cx="86" cy="56" rx="14" ry="17" fill="#FFFDF5" stroke="#9A6B21" stroke-width="2.5" transform="rotate(-12 86 56)"/>';
+      inner += `<circle cx="84" cy="51" r="6" fill="${r.meat}"/>`;
+      inner += `<circle cx="91" cy="58" r="5" fill="${r.guac}"/>`;
+      inner += `<circle cx="82" cy="62" r="4.5" fill="${r.salsa}"/>`;
+      inner += '</g>';
+    } else if (r.shape === 'enchiladas') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<rect x="16" y="42" width="88" height="48" rx="14" fill="${r.dish}" stroke="#5C230D" stroke-width="3"/>`;
+      inner += `<rect x="22" y="48" width="76" height="36" rx="9" fill="${r.sauce}"/>`;
+      [54, 65, 76].forEach((y) => {
+        inner += `<rect x="26" y="${y - 4}" width="68" height="9" rx="4.5" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5"/>`;
+      });
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M28 54 Q44 48 60 54 T92 54 M28 68 Q44 62 60 68 T92 68" fill="none" stroke="${r.crema}" stroke-width="3" stroke-linecap="round"/>`;
+        inner += `<circle cx="46" cy="60" r="3" fill="${r.cheese}"/><circle cx="72" cy="64" r="3" fill="${r.cheese}"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'fajitas') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<rect x="88" y="64" width="22" height="10" rx="5" fill="#2A2421"/>';
+      inner += '<ellipse cx="56" cy="68" rx="42" ry="26" fill="#26211E" stroke="#52463E" stroke-width="3"/>';
+      inner += `<path d="M26 66 Q45 52 72 64" fill="none" stroke="${r.pepper1}" stroke-width="7" stroke-linecap="round"/>`;
+      inner += `<path d="M32 76 Q56 62 84 74" fill="none" stroke="${r.pepper2}" stroke-width="7" stroke-linecap="round"/>`;
+      inner += `<path d="M30 60 Q58 72 80 58" fill="none" stroke="${r.meat}" stroke-width="8" stroke-linecap="round"/>`;
+      if (finished || layerCount >= 2) {
+        inner += `<circle cx="78" cy="50" r="9" fill="${r.guac}" stroke="#365314" stroke-width="2"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'sub') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<rect x="14" y="48" width="92" height="38" rx="18" fill="${r.roll}" stroke="#7A4618" stroke-width="2.5"/>`;
+      inner += `<rect x="20" y="54" width="80" height="22" rx="10" fill="${r.sauce}"/>`;
+      [34, 52, 70, 86].forEach((x) => {
+        inner += `<circle cx="${x}" cy="64" r="9.5" fill="${r.ball}" stroke="#441A0E" stroke-width="2"/>`;
+      });
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M24 58 Q42 50 60 58 T96 58 Q80 68 60 64 Q40 68 24 58 Z" fill="${r.cheese}" opacity="0.92"/>`;
+        inner += '<circle cx="48" cy="58" r="3.5" fill="#2F9E44"/><circle cx="74" cy="59" r="3.5" fill="#2F9E44"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'pasta') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M16 62 Q18 96 60 96 Q102 96 104 62 Z" fill="${r.bowl}" stroke="#786A5E" stroke-width="2.5"/>`;
+      inner += `<ellipse cx="60" cy="62" rx="44" ry="15" fill="${r.pasta}" stroke="#B4842C" stroke-width="2"/>`;
+      inner += '<path d="M30 62 Q45 50 60 62 T90 62 M34 68 Q52 56 70 68 T88 64" fill="none" stroke="#D99B26" stroke-width="3" stroke-linecap="round"/>';
+      if (finished || layerCount >= 2) {
+        inner += `<ellipse cx="60" cy="60" rx="26" ry="10" fill="${r.sauce}"/>`;
+        inner += `<circle cx="52" cy="58" r="4" fill="${r.garnish}"/><circle cx="68" cy="61" r="4" fill="${r.garnish}"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'cutlet') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<ellipse cx="60" cy="68" rx="46" ry="26" fill="#FFFDF7" stroke="#CDBFA8" stroke-width="2.5"/>';
+      inner += `<ellipse cx="76" cy="68" rx="22" ry="15" fill="${r.side}" stroke="#D6C29F" stroke-width="1.5"/>`;
+      inner += `<ellipse cx="48" cy="66" rx="28" ry="18" fill="${r.cutlet}" stroke="#7C3F0E" stroke-width="2.5"/>`;
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M30 62 Q48 52 68 62 Q64 76 46 74 Q32 74 30 62 Z" fill="${r.sauce}"/>`;
+        inner += `<circle cx="48" cy="62" r="7" fill="${r.top}" opacity="0.9"/>`;
+      }
+      inner += '</g>';
+    } else if (r.shape === 'pizza_slice') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M22 36 Q60 22 98 36 L60 98 Z" fill="${r.cheese}" stroke="#B87A1D" stroke-width="2.5" stroke-linejoin="round"/>`;
+      inner += `<path d="M20 35 Q60 20 100 35 L95 45 Q60 32 25 45 Z" fill="${r.crust}" stroke="#8B4F14" stroke-width="2.5"/>`;
+      inner += `<path d="M28 45 Q60 36 92 45 L60 93 Z" fill="${r.sauce}" opacity="0.22"/>`;
+      if (r.topping === 'pepperoni') {
+        [[50, 54], [68, 56], [58, 72]].forEach(([x, y]) => {
+          inner += `<circle cx="${x}" cy="${y}" r="5.5" fill="#C42021" stroke="#7F1D1D" stroke-width="1.5"/>`;
+        });
+      } else {
+        inner += '<circle cx="52" cy="56" r="5" fill="#FDE68A"/><circle cx="68" cy="60" r="4.5" fill="#FDE68A"/>';
+      }
+      if (finished || layerCount >= 2) {
+        inner += '<ellipse cx="60" cy="68" rx="6" ry="3.5" fill="#2F9E44" transform="rotate(-20 60 68)"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'pizza_pie') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<circle cx="60" cy="62" r="40" fill="${r.crust}" stroke="#8B4F14" stroke-width="2.8"/>`;
+      inner += `<circle cx="60" cy="62" r="33" fill="${r.sauce}"/>`;
+      inner += `<circle cx="60" cy="62" r="30" fill="${r.cheese}"/>`;
+      if (finished || layerCount >= 2) {
+        if (r.topping === 'pepperoni' || r.topping === 'meat') {
+          [[46, 48], [72, 50], [60, 64], [44, 72], [74, 72]].forEach(([x, y]) => {
+            inner += `<circle cx="${x}" cy="${y}" r="6.2" fill="#C42021" stroke="#7F1D1D" stroke-width="1.5"/>`;
+          });
+          if (r.topping === 'meat') {
+            [[58, 46], [52, 62], [68, 60], [60, 78]].forEach(([x, y]) => {
+              inner += `<circle cx="${x}" cy="${y}" r="4" fill="#6E3721"/>`;
+            });
+          }
+        } else if (r.topping === 'truffle') {
+          [[48, 50], [70, 54], [56, 70], [68, 72]].forEach(([x, y]) => {
+            inner += `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.5" fill="#2D8A4E" transform="rotate(-25 ${x} ${y})"/>`;
+            inner += `<circle cx="${x + 4}" cy="${y + 4}" r="3.5" fill="#3F2E26"/>`;
+          });
+        }
+      }
+      inner += '<path d="M60 29 L60 95 M27 62 L93 62" stroke="rgba(139,79,20,0.35)" stroke-width="1.5"/>';
+      inner += '</g>';
+    } else if (r.shape === 'calzone') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M18 76 C18 32 102 32 102 76 Q60 86 18 76 Z" fill="${r.crust}" stroke="#7C4410" stroke-width="2.8"/>`;
+      inner += '<path d="M22 75 Q30 70 38 76 Q46 70 54 76 Q62 70 70 76 Q78 70 86 76 Q94 70 100 75" fill="none" stroke="#8B4F14" stroke-width="2.5"/>';
+      inner += '<path d="M46 52 L52 60 M60 48 L60 58 M74 52 L68 60" stroke="#7C4410" stroke-width="2.5" stroke-linecap="round"/>';
+      inner += `<circle cx="94" cy="84" r="10" fill="${r.sauce}" stroke="#7F1D1D" stroke-width="2"/>`;
+      inner += '</g>';
+    } else if (r.shape === 'onigiri') {
+      inner += `<g${tiltTransform}>`;
+      [[-20, 6, r.fill1], [20, 6, r.fill2], [0, -10, r.fill1]].forEach(([dx, dy, fill]) => {
+        inner += `<g transform="translate(${dx},${dy})">`;
+        inner += `<path d="M60 36 C70 36 82 64 78 74 C74 82 46 82 42 74 C38 64 50 36 60 36 Z" fill="${r.rice}" stroke="#CBD5E1" stroke-width="2"/>`;
+        inner += `<rect x="49" y="62" width="22" height="17" rx="3" fill="${r.nori}"/>`;
+        if (finished || layerCount >= 2) {
+          inner += `<circle cx="60" cy="52" r="4.5" fill="${fill}"/>`;
+        }
+        inner += '</g>';
+      });
+      inner += '</g>';
+    } else if (r.shape === 'skewer') {
+      inner += `<g${tiltTransform}>`;
+      [48, 72].forEach((y) => {
+        inner += `<line x1="14" y1="${y}" x2="106" y2="${y}" stroke="#C8A26A" stroke-width="4" stroke-linecap="round"/>`;
+        [34, 54, 74].forEach((x) => {
+          inner += `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="6" fill="${r.meat}" stroke="#4E1F0A" stroke-width="2"/>`;
+        });
+        [44, 64].forEach((x) => {
+          inner += `<rect x="${x - 3}" y="${y - 6}" width="6" height="12" rx="2" fill="${r.scallion}"/>`;
+        });
+      });
+      inner += '</g>';
+    } else if (r.shape === 'ramen') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M16 58 Q18 98 60 98 Q102 98 104 58 Z" fill="${r.bowl}" stroke="#B5242E" stroke-width="3"/>`;
+      inner += `<ellipse cx="60" cy="58" rx="44" ry="17" fill="${r.broth}" stroke="#B4842C" stroke-width="2"/>`;
+      inner += '<path d="M28 58 Q44 50 60 58 T92 58 M34 64 Q48 56 64 64 T86 62" fill="none" stroke="#EAB308" stroke-width="3"/>';
+      if (finished || layerCount >= 2) {
+        inner += '<rect x="76" y="34" width="16" height="22" rx="2" fill="#1E3429" transform="rotate(14 84 45)"/>';
+        inner += `<ellipse cx="44" cy="54" rx="12" ry="8" fill="${r.pork}" stroke="#5C2314" stroke-width="2"/>`;
+        inner += '<ellipse cx="66" cy="55" rx="9" ry="7" fill="#FFFDF7" stroke="#D6C29F" stroke-width="1.5"/>';
+        inner += `<circle cx="66" cy="55" r="4.5" fill="${r.egg}"/>`;
+        inner += '<circle cx="56" cy="64" r="3" fill="#22C55E"/><circle cx="62" cy="65" r="3" fill="#22C55E"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'sushi') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<rect x="14" y="54" width="92" height="30" rx="6" fill="${r.board}" stroke="#7C4D1E" stroke-width="2.5"/>`;
+      inner += '<rect x="22" y="84" width="10" height="8" fill="#9A642D"/><rect x="88" y="84" width="10" height="8" fill="#9A642D"/>';
+      [[32, r.tuna], [56, r.salmon], [80, r.tamago]].forEach(([x, col]) => {
+        inner += `<rect x="${x - 10}" y="52" width="20" height="14" rx="5" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="1.5"/>`;
+        inner += `<path d="M${x - 12} 54 Q${x} 40 ${x + 12} 54 L${x + 10} 60 Q${x} 54 ${x - 10} 60 Z" fill="${col}" stroke="rgba(0,0,0,0.22)" stroke-width="1.5"/>`;
+      });
+      inner += '<circle cx="96" cy="74" r="5" fill="#65A30D"/>';
+      inner += '</g>';
+    } else if (r.shape === 'soft_serve') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M42 66 L78 66 L60 104 Z" fill="${r.cone}" stroke="#8B531A" stroke-width="2.5" stroke-linejoin="round"/>`;
+      inner += '<path d="M47 72 L73 72 M51 82 L69 82" stroke="#A66524" stroke-width="1.5"/>';
+      const swirlScale = finished ? 1 : Math.max(0.3, fillPct);
+      inner += `<g transform="translate(60,66) scale(${swirlScale}) translate(-60,-66)">`;
+      inner += `<ellipse cx="60" cy="60" rx="22" ry="11" fill="${r.cream}" stroke="#D8C8AE" stroke-width="2"/>`;
+      inner += `<ellipse cx="60" cy="48" rx="17" ry="10" fill="${r.cream}" stroke="#D8C8AE" stroke-width="2"/>`;
+      inner += `<path d="M48 44 Q58 20 66 24 Q62 32 72 44 Z" fill="${r.cream}" stroke="#D8C8AE" stroke-width="2"/>`;
+      if (finished || layerCount >= 2) {
+        inner += '<circle cx="52" cy="54" r="2.2" fill="#EC4899"/><circle cx="66" cy="50" r="2.2" fill="#38BDF8"/><circle cx="58" cy="40" r="2.2" fill="#F59E0B"/><circle cx="68" cy="58" r="2.2" fill="#22C55E"/>';
+      }
+      inner += '</g></g>';
+    } else if (r.shape === 'double_cone') {
+      inner += `<g${tiltTransform}>`;
+      inner += `<path d="M42 68 L78 68 L60 104 Z" fill="${r.cone}" stroke="#8B531A" stroke-width="2.5"/>`;
+      inner += `<circle cx="60" cy="58" r="18" fill="${r.scoop1}" stroke="#442212" stroke-width="2"/>`;
+      if (finished || layerCount >= 2) {
+        inner += `<circle cx="60" cy="36" r="16" fill="${r.scoop2}" stroke="#9D174D" stroke-width="2"/>`;
+        inner += '<circle cx="60" cy="19" r="5" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'banana_split') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<path d="M12 72 Q60 100 108 72 L100 84 Q60 102 20 84 Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.2"/>';
+      inner += `<path d="M16 70 Q60 88 104 70 Q94 60 86 68 Q60 76 34 68 Q24 60 16 70 Z" fill="${r.banana}" stroke="#CA8A04" stroke-width="2"/>`;
+      inner += `<circle cx="38" cy="60" r="13" fill="${r.s1}" stroke="#D8C8AE" stroke-width="2"/>`;
+      inner += `<circle cx="60" cy="55" r="14" fill="${r.s2}" stroke="#442212" stroke-width="2"/>`;
+      inner += `<circle cx="82" cy="60" r="13" fill="${r.s3}" stroke="#BE185D" stroke-width="2"/>`;
+      if (finished || layerCount >= 2) {
+        inner += '<circle cx="60" cy="40" r="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>';
+        inner += '<circle cx="60" cy="33" r="4.5" fill="#DC2626"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'sundae') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<path d="M28 74 L92 74 L80 96 L40 96 Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.2"/>';
+      inner += `<rect x="34" y="60" width="52" height="20" rx="5" fill="${r.brownie}" stroke="#241008" stroke-width="2"/>`;
+      inner += `<circle cx="60" cy="48" r="18" fill="${r.scoop}" stroke="#D8C8AE" stroke-width="2"/>`;
+      if (finished || layerCount >= 2) {
+        inner += `<path d="M44 44 Q60 28 76 44 L72 56 L64 48 L56 58 L48 48 Z" fill="${r.fudge}"/>`;
+        inner += '<circle cx="60" cy="28" r="5" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5"/>';
+      }
+      inner += '</g>';
+    } else if (r.shape === 'gelato_flight') {
+      inner += `<g${tiltTransform}>`;
+      inner += '<rect x="12" y="72" width="96" height="16" rx="6" fill="#2A2624" stroke="#57534E" stroke-width="2"/>';
+      [[32, r.g1], [60, r.g2], [88, r.g3]].forEach(([x, col]) => {
+        inner += `<path d="M${x - 11} 58 L${x + 11} 58 L${x + 8} 76 L${x - 8} 76 Z" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="1.8"/>`;
+        inner += `<circle cx="${x}" cy="54" r="11" fill="${col}" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>`;
+      });
+      inner += `<rect x="64" y="34" width="6" height="18" rx="2" fill="${r.wafer}" transform="rotate(24 67 43)"/>`;
+      inner += '</g>';
+    } else if (r.shape === 'fries_basket') {
+      inner += `<g${tiltTransform}>`;
+      if (r.style === 'fries' || r.style === 'churros' || r.style === 'sticks') {
+        [34, 46, 58, 70, 82].forEach((x, idx) => {
+          const h = 42 + (idx % 2) * 8;
+          inner += `<rect x="${x - 5}" y="${74 - h}" width="10" height="${h}" rx="3.5" fill="${r.itemColor}" stroke="#8B531A" stroke-width="2" transform="rotate(${(idx - 2) * 5} ${x} 66)"/>`;
+        });
+      } else if (r.style === 'rings') {
+        [[46, 56], [72, 56], [58, 44], [58, 64]].forEach(([x, y]) => {
+          inner += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${r.itemColor}" stroke-width="8"/>`;
+          inner += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#8B4D12" stroke-width="2"/>`;
+        });
+      } else if (r.style === 'wings' || r.style === 'knots' || r.style === 'chips') {
+        [[42, 58], [62, 50], [78, 60], [54, 66]].forEach(([x, y], i) => {
+          inner += `<ellipse cx="${x}" cy="${y}" rx="14" ry="9" fill="${r.itemColor}" stroke="#7C3F0E" stroke-width="2" transform="rotate(${(i - 1.5) * 18} ${x} ${y})"/>`;
+        });
+      }
+      inner += `<path d="M22 66 L98 66 L88 94 L32 94 Z" fill="${r.basket}" stroke="#3B1A0D" stroke-width="2.5"/>`;
+      inner += '<path d="M32 76 L88 76" stroke="#FFFDF7" stroke-width="3" stroke-dasharray="8 8" opacity="0.7"/>';
+      inner += '</g>';
+    } else if (r.shape === 'bowl_side') {
+      inner += `<g${tiltTransform}>`;
+      if (r.style === 'elote') {
+        inner += '<line x1="60" y1="80" x2="60" y2="104" stroke="#D9A05B" stroke-width="7" stroke-linecap="round"/>';
+        inner += `<rect x="42" y="26" width="36" height="58" rx="18" fill="${r.fill}" stroke="#A16207" stroke-width="2.5"/>`;
+        inner += '<path d="M44 42 L76 42 M44 56 L76 56 M44 70 L76 70" stroke="#FFFDF7" stroke-width="4" opacity="0.8"/>';
+        inner += `<circle cx="54" cy="48" r="2.5" fill="${r.accent}"/><circle cx="66" cy="62" r="2.5" fill="${r.accent}"/>`;
+      } else {
+        inner += `<path d="M18 62 Q22 96 60 96 Q98 96 102 62 Z" fill="${r.bowl}" stroke="#52463E" stroke-width="2.5"/>`;
+        inner += `<ellipse cx="60" cy="62" rx="41" ry="15" fill="${r.fill}" stroke="rgba(0,0,0,0.22)" stroke-width="2"/>`;
+        [[42, 58], [58, 54], [74, 60], [52, 66], [68, 66]].forEach(([x, y]) => {
+          inner += `<circle cx="${x}" cy="${y}" r="5.5" fill="${r.accent}" stroke="rgba(0,0,0,0.18)" stroke-width="1.2"/>`;
+        });
+      }
+      inner += '</g>';
+    } else if (r.shape === 'drink_cup') {
+      inner += `<g${tiltTransform}>`;
+      const liquidCol = opts.drinkColor || r.liquid;
+      const foamCol = opts.drinkFoam || r.foam;
+      const iceSel = opts.drinkIce || (r.ice ? 'Reg Ice' : 'No Ice');
+      const liquidTop = 88 - Math.round(fillPct * 52);
+
+      if (r.straw) {
+        inner += `<path d="M68 38 L82 14 L92 16" fill="none" stroke="${r.straw}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      if (r.glass === 'espresso') {
+        inner += '<path d="M84 60 C98 60 98 78 84 78" fill="none" stroke="#CBD5E1" stroke-width="5"/>';
+        inner += '<rect x="30" y="50" width="54" height="40" rx="10" fill="#FFFDF7" stroke="#94A3B8" stroke-width="2.5"/>';
+        inner += `<rect x="34" y="${Math.max(54, liquidTop + 14)}" width="46" height="${Math.max(8, 86 - Math.max(54, liquidTop + 14))}" rx="6" fill="${liquidCol}"/>`;
+        inner += `<ellipse cx="57" cy="${Math.max(56, liquidTop + 15)}" rx="22" ry="5" fill="${foamCol}"/>`;
+      } else {
+        if (r.glass === 'mug') {
+          inner += '<path d="M84 48 C100 48 100 78 84 78" fill="none" stroke="#CBD5E1" stroke-width="6"/>';
+        }
+        inner += '<path d="M32 34 L88 34 L82 94 L38 94 Z" fill="rgba(255,255,255,0.65)" stroke="#94A3B8" stroke-width="2.5" stroke-linejoin="round"/>';
+        inner += `<path d="M36 ${liquidTop} L84 ${liquidTop} L80 91 L40 91 Z" fill="${liquidCol}"/>`;
+        inner += `<ellipse cx="60" cy="${liquidTop}" rx="23" ry="5.5" fill="${foamCol}"/>`;
+
+        // Dynamic ice cubes based on selected Ice Level
+        if (iceSel === 'Reg Ice' || iceSel === 'Extra Ice') {
+          const cubeY = Math.min(72, liquidTop + 4);
+          inner += `<rect x="43" y="${cubeY}" width="11" height="11" rx="2" fill="rgba(255,255,255,0.52)" stroke="rgba(186,230,253,0.9)" stroke-width="1" transform="rotate(14 48 ${cubeY + 5})"/>`;
+          inner += `<rect x="64" y="${cubeY + 4}" width="11" height="11" rx="2" fill="rgba(255,255,255,0.48)" stroke="rgba(186,230,253,0.9)" stroke-width="1" transform="rotate(-12 69 ${cubeY + 9})"/>`;
+          if (iceSel === 'Extra Ice') {
+            inner += `<rect x="53" y="${Math.max(40, cubeY - 8)}" width="11" height="11" rx="2" fill="rgba(255,255,255,0.58)" stroke="rgba(186,230,253,0.95)" stroke-width="1" transform="rotate(6 58 ${Math.max(40, cubeY - 8) + 5})"/>`;
+            inner += `<rect x="47" y="${Math.min(76, cubeY + 13)}" width="10" height="10" rx="2" fill="rgba(255,255,255,0.45)" stroke="rgba(186,230,253,0.85)" stroke-width="1" transform="rotate(-18 52 ${Math.min(76, cubeY + 13) + 5})"/>`;
+          }
+        }
+        if (iceSel === 'Reg Whip' || iceSel === 'Extra Whip') {
+          const whipR = iceSel === 'Extra Whip' ? 17 : 12;
+          inner += `<circle cx="60" cy="${liquidTop - 6}" r="${whipR}" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>`;
+        }
+        if (r.scoop && (finished || fillPct > 0.5)) {
+          inner += `<circle cx="60" cy="${liquidTop - 6}" r="14" fill="#FFF8E6" stroke="#D8C8AE" stroke-width="2"/>`;
+        }
+        if (r.cherry && finished) {
+          inner += `<circle cx="60" cy="${liquidTop - 20}" r="5.5" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5"/>`;
+        }
+        if (r.citrus) {
+          inner += `<circle cx="84" cy="36" r="10" fill="${r.citrus}" stroke="#FFFDF7" stroke-width="2"/>`;
+        }
+        inner += '<path d="M40 42 L43 84" stroke="rgba(255,255,255,0.55)" stroke-width="4" stroke-linecap="round"/>';
+      }
+      inner += '</g>';
+    }
+
+    if (showSear && r.shape !== 'drink_cup' && r.shape !== 'soft_serve' && r.shape !== 'double_cone' && r.shape !== 'banana_split' && r.shape !== 'gelato_flight') {
+      inner += '<path d="M40 24 Q36 16 42 10 M60 20 Q56 12 62 6 M80 24 Q76 16 82 10" fill="none" stroke="rgba(160,130,100,0.42)" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+    if (hasFlaw) {
+      inner += '<circle cx="86" cy="34" r="10" fill="rgba(80,70,65,0.45)"/><circle cx="96" cy="24" r="7" fill="rgba(80,70,65,0.32)"/>';
+    }
+
+    return `<svg viewBox="0 0 120 112" aria-hidden="true">${inner}</svg>`;
+  }
+
+  /**
+   * 1:1 Custom JPG Asset Pipeline with flicker-free inline SVG fallback.
+   * - 'finished' mode: renders 1:1 <img src="./assets/dishes/<dishId>.jpg" loading="lazy">
+   *   stacked smoothly over inline SVG art so missing JPGs fail silently with zero flicker.
+   * - 'live' mode: renders live multi-layered SVG reflecting real-time cooking/pouring/stacking.
+   */
+  function renderDishVisual(dishId, opts = {}) {
+    const dish = DISH_MAP[dishId];
+    if (!dish) return '';
+    const size = opts.size || 68;
+    const mode = opts.mode || 'finished';
+    const extraCls = dish.type === 'secret' && mode !== 'live' ? ' secret-frame' : '';
+    const cls = (mode === 'live' ? 'dish-visual live-stage-vis' : 'dish-visual') + extraCls;
+    const style = `width:${size}px;height:${size}px;`;
+
+    if (mode === 'live') {
+      const svg = buildDishSVG(dish, Object.assign({ finished: false }, opts));
+      return `<div class="${cls}" style="${style}"><div class="dish-svg-fallback">${svg}</div></div>`;
+    }
+
+    const svg = buildDishSVG(dish, { finished: true, flaw: opts.flaw });
+    const imgSrc = `./assets/dishes/${encodeURIComponent(dish.id)}.jpg`;
+    return `<div class="${cls}" style="${style}">` +
+      `<img class="dish-img" src="${imgSrc}" alt="${escapeHtml(dish.name)}" loading="lazy" ` +
+      `onload="this.classList.add('loaded')" ` +
+      `onerror="this.style.display='none';">` +
+      `<div class="dish-svg-fallback">${svg}</div>` +
+      `</div>`;
+  }
+
+  /* =====================================================================
+     5. CUSTOMER & CRITIC INLINE SVG PORTRAITS
+     ===================================================================== */
+  function renderCustomerPortrait(appearance, mood = 'neutral') {
+    const a = appearance || { skin: '#F2C19E', hair: '#3B2820', shirt: '#334155', accessory: '', hairStyle: 'short' };
+    let mouth = '<path d="M36 60 Q45 66 54 60" fill="none" stroke="#3B1F16" stroke-width="3" stroke-linecap="round"/>';
+    if (mood === 'perfect') {
+      mouth = '<path d="M34 58 Q45 72 56 58 Z" fill="#991B1B" stroke="#3B1F16" stroke-width="2.5"/>';
+    } else if (mood === 'sloppy') {
+      mouth = '<path d="M36 65 Q45 57 54 65" fill="none" stroke="#3B1F16" stroke-width="3" stroke-linecap="round"/>';
+    }
+    let eyes = '<circle cx="36" cy="48" r="3.4" fill="#1F1915"/><circle cx="54" cy="48" r="3.4" fill="#1F1915"/>';
+    if (mood === 'perfect') {
+      eyes = '<path d="M32 49 Q36 44 40 49 M50 49 Q54 44 58 49" fill="none" stroke="#1F1915" stroke-width="3" stroke-linecap="round"/>';
+    } else if (mood === 'sloppy') {
+      eyes = '<path d="M33 45 L39 51 M39 45 L33 51 M51 45 L57 51 M57 45 L51 51" stroke="#1F1915" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+
+    let hairBack = '';
+    let hairFront = `<path d="M22 44 C22 20 68 20 68 44 C62 32 28 32 22 44 Z" fill="${a.hair}"/>`;
+    if (a.hairStyle === 'long' || a.hairStyle === 'bob') {
+      hairBack = `<rect x="18" y="34" width="54" height="${a.hairStyle === 'long' ? 46 : 34}" rx="18" fill="${a.hair}"/>`;
+    } else if (a.hairStyle === 'bun') {
+      hairBack = `<circle cx="45" cy="18" r="13" fill="${a.hair}"/>`;
+    } else if (a.hairStyle === 'pony') {
+      hairBack = `<circle cx="68" cy="30" r="12" fill="${a.hair}"/>`;
+    } else if (a.hairStyle === 'curly') {
+      hairFront = `<g fill="${a.hair}"><circle cx="28" cy="32" r="9"/><circle cx="40" cy="25" r="10"/><circle cx="52" cy="25" r="10"/><circle cx="62" cy="32" r="9"/></g>`;
+    } else if (a.hairStyle === 'toque') {
+      hairFront = '<path d="M25 30 C18 14 34 8 45 12 C56 8 72 14 65 30 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/><rect x="26" y="28" width="38" height="9" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>';
+    }
+
+    let acc = '';
+    if (a.accessory === 'glasses') {
+      acc = '<rect x="27" y="42" width="16" height="12" rx="4" fill="rgba(255,255,255,0.25)" stroke="#1F1915" stroke-width="2.2"/><rect x="47" y="42" width="16" height="12" rx="4" fill="rgba(255,255,255,0.25)" stroke="#1F1915" stroke-width="2.2"/><line x1="43" y1="48" x2="47" y2="48" stroke="#1F1915" stroke-width="2.2"/>';
+    } else if (a.accessory === 'shades') {
+      acc = '<rect x="25" y="42" width="18" height="12" rx="4" fill="#18181B"/><rect x="47" y="42" width="18" height="12" rx="4" fill="#18181B"/><line x1="43" y1="47" x2="47" y2="47" stroke="#F5B324" stroke-width="2.5"/>';
+    } else if (a.accessory === 'beanie') {
+      acc = '<path d="M22 36 C24 14 66 14 68 36 Z" fill="#D97706"/><rect x="20" y="32" width="50" height="8" rx="4" fill="#B45309"/>';
+    } else if (a.accessory === 'cap' || a.accessory === 'visor') {
+      acc = `<path d="M22 36 C24 18 66 18 68 36 Z" fill="${a.shirt}"/><path d="M20 35 L76 35 L72 41 L20 40 Z" fill="#1F1915"/>`;
+    } else if (a.accessory === 'beret') {
+      acc = '<ellipse cx="47" cy="24" rx="26" ry="11" fill="#78350F" transform="rotate(-8 47 24)"/><line x1="46" y1="12" x2="48" y2="17" stroke="#451A03" stroke-width="3"/>';
+    } else if (a.accessory === 'monocle') {
+      acc = '<circle cx="54" cy="48" r="8" fill="rgba(255,255,255,0.22)" stroke="#EAB308" stroke-width="2.2"/><path d="M34 57 Q45 52 56 57" fill="none" stroke="#CBD5E1" stroke-width="3.5" stroke-linecap="round"/>';
+    } else if (a.accessory === 'crown') {
+      acc = '<path d="M26 30 L30 14 L40 23 L45 10 L50 23 L60 14 L64 30 Z" fill="#F5B324" stroke="#92400E" stroke-width="2"/>';
+    } else if (a.accessory === 'pearls') {
+      acc = '<circle cx="35" cy="76" r="3" fill="#FFFDF7"/><circle cx="42" cy="78" r="3" fill="#FFFDF7"/><circle cx="49" cy="78" r="3" fill="#FFFDF7"/><circle cx="56" cy="76" r="3" fill="#FFFDF7"/>';
+    } else if (a.accessory === 'blush') {
+      acc = '<circle cx="30" cy="55" r="4.5" fill="#FB7185" opacity="0.45"/><circle cx="60" cy="55" r="4.5" fill="#FB7185" opacity="0.45"/>';
+    } else if (a.accessory === 'tie') {
+      acc = '<path d="M42 74 L48 74 L50 88 L45 92 L40 88 Z" fill="#DC2626"/>';
+    }
+
+    return '<svg viewBox="0 0 90 90" aria-hidden="true">' +
+      '<rect width="90" height="90" fill="transparent"/>' +
+      hairBack +
+      `<path d="M14 90 C16 70 74 70 76 90 Z" fill="${a.shirt}"/>` +
+      `<rect x="38" y="64" width="14" height="14" rx="5" fill="${a.skin}"/>` +
+      `<circle cx="45" cy="48" r="22" fill="${a.skin}" stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>` +
+      hairFront +
+      eyes +
+      mouth +
+      acc +
+      '</svg>';
+  }
+
+  /* =====================================================================
+     6. ECONOMY & SLOW-BURN MILESTONE HELPERS
+     ===================================================================== */
+  function getActiveSlot() {
+    return state.activeCuisine ? state.slots[state.activeCuisine] : null;
+  }
+
+  function getDishPrice(dish, slot) {
+    const qualMult = 1 + (slot.ingredientQuality - 1) * 0.09;
+    return Math.round(dish.basePrice * qualMult);
+  }
+
+  function getTotalUpgrades(slot) {
+    return (slot.gear.knives - 1)
+      + (slot.gear.heat - 1)
+      + (slot.gear.spout - 1)
+      + (slot.gear.lamp - 1)
+      + (slot.ingredientQuality - 1);
+  }
+
+  function getHiredHelpersCount(slot) {
+    return HELPER_DEFS.filter((h) => !!slot.helpers[h.id]).length;
+  }
+
+  function getDishUnlockTier(dish) {
+    return dish.unlockTier || dish.tier || 1;
+  }
+
+  function getVenueRequirementsStatus(slot) {
+    if (slot.tier >= 5) return null;
+    const nextTier = slot.tier + 1;
+    const req = TIER_REQUIREMENTS[nextTier];
+    const totalUpgrades = getTotalUpgrades(slot);
+    const hiredHelpers = getHiredHelpersCount(slot);
+    const unlockedCount = slot.unlockedDishes.length;
+
+    const starOk = slot.starRating >= req.stars;
+    const criticOk = slot.criticPassedTier >= nextTier;
+    const dishesOk = unlockedCount >= req.minDishes;
+    const upgradesOk = totalUpgrades >= req.minUpgrades;
+    const helpersOk = hiredHelpers >= req.minHelpers;
+    const cashOk = slot.cash >= req.cost;
+
+    return {
+      nextTier,
+      req,
+      starOk,
+      criticOk,
+      dishesOk,
+      upgradesOk,
+      helpersOk,
+      cashOk,
+      unlockedCount,
+      totalUpgrades,
+      hiredHelpers,
+      ready: starOk && criticOk && dishesOk && upgradesOk && helpersOk && cashOk
+    };
+  }
+
+  function canUpgradeVenue(slot) {
+    const status = getVenueRequirementsStatus(slot);
+    return !!(status && status.ready);
+  }
+
+  function getNextCriticForSlot(slot) {
+    if (slot.tier < 5) {
+      const nextTier = slot.tier + 1;
+      const req = TIER_REQUIREMENTS[nextTier];
+      if (slot.criticPassedTier < nextTier) {
+        return {
+          critic: CRITICS[req.criticIdx],
+          starReq: req.stars,
+          ready: slot.starRating >= req.stars,
+          nextTier
+        };
+      }
+      return { critic: CRITICS[req.criticIdx], starReq: req.stars, ready: false, passed: true, nextTier };
+    }
+    if (!slot.goldenSeal) {
+      return {
+        critic: CRITICS[4],
+        starReq: 4.9,
+        ready: slot.starRating >= 4.9,
+        nextTier: 6
+      };
+    }
+    return { critic: CRITICS[4], starReq: 5.0, ready: false, passed: true, nextTier: 6 };
+  }
+
+  function getTrophyTotals() {
+    let highestTier = 1;
+    let highestStars = 1.0;
+    let bestShiftCash = 0;
+    let bestStreak = 0;
+    let totalDishes = 0;
+    let flagships = 0;
+    let totalUnlocked = 0;
+    let totalSecretsFound = 0;
+    let criticsPassed = 0;
+    let goldenSeals = 0;
+
+    for (const c of CUISINES) {
+      const s = state.slots[c.id];
+      if (s.tier > highestTier) highestTier = s.tier;
+      if (s.starRating > highestStars) highestStars = s.starRating;
+      if (s.stats.bestShiftCash > bestShiftCash) bestShiftCash = s.stats.bestShiftCash;
+      if (s.stats.bestStreak > bestStreak) bestStreak = s.stats.bestStreak;
+      totalDishes += s.stats.dishesServed;
+      totalUnlocked += s.unlockedDishes.length;
+      totalSecretsFound += (s.secretMenuFound || []).length;
+      criticsPassed += s.stats.criticsPassed;
+      if (s.tier >= 5) flagships++;
+      if (s.goldenSeal) goldenSeals++;
+    }
+    return {
+      highestTier, highestStars, bestShiftCash, bestStreak, totalDishes,
+      flagships, totalUnlocked, totalSecretsFound, criticsPassed, goldenSeals
+    };
+  }
+
+  function rollNextEvent(prevId) {
+    const pool = SHIFT_EVENTS.filter((e) => e.id !== prevId);
+    return pool[Math.floor(Math.random() * pool.length)].id;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('app-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function renderSoundIcon(muted) {
+    if (muted) {
+      return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+  }
+
+  function syncMuteButtons() {
+    SFX.setMuted(state.muted);
+    const svg = renderSoundIcon(state.muted);
+    ['hub-mute-btn', 'kitchen-mute-btn', 'shift-mute-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.innerHTML = svg;
+    });
+  }
+
+  /* =====================================================================
+     7. SCREEN NAVIGATION & 4-TAB HUB RENDERERS
+     ===================================================================== */
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    const target = document.getElementById(screenId);
+    if (target) target.classList.add('active');
+  }
+
+  function renderTitleHub() {
+    document.getElementById('app').setAttribute('data-cuisine', 'american');
+    document.getElementById('hub-version-pill').textContent = APP_VERSION;
+    const summaryEl = document.getElementById('hub-cuisine-summary');
+    if (summaryEl) {
+      summaryEl.textContent = `${CUISINES.length} Cuisines · ${DISHES.length} Dishes · ${SECRET_DISHES.length} Secrets`;
+    }
+
+    const wall = getTrophyTotals();
+    document.getElementById('hub-wall-medals').textContent = `${wall.flagships} / ${CUISINES.length} Flagships`;
+    document.getElementById('hub-trophy-stats').innerHTML = `
+      <div class="trophy-stat"><div class="trophy-val">T${wall.highestTier}</div><div class="trophy-lbl">Max Tier</div></div>
+      <div class="trophy-stat"><div class="trophy-val">★${wall.highestStars.toFixed(2)}</div><div class="trophy-lbl">Top Stars</div></div>
+      <div class="trophy-stat"><div class="trophy-val">$${wall.bestShiftCash}</div><div class="trophy-lbl">Best Shift</div></div>
+      <div class="trophy-stat"><div class="trophy-val">🔮${wall.totalSecretsFound}</div><div class="trophy-lbl">Secrets</div></div>
+      <div class="trophy-stat"><div class="trophy-val">${wall.totalDishes}</div><div class="trophy-lbl">Dishes</div></div>
+    `;
+
+    const grid = document.getElementById('cuisine-slot-grid');
+    grid.innerHTML = CUISINES.map((c) => {
+      const slot = state.slots[c.id];
+      const venue = c.venues[slot.tier - 1];
+      const isFresh = !slot.started && slot.day === 1 && slot.stats.dishesServed === 0;
+      return `
+        <button class="cuisine-card" data-select-cuisine="${c.id}" style="--card-accent:${c.accent}">
+          <div class="cuisine-card-top">
+            <div style="min-width:0;flex:1;">
+              <div class="cuisine-name">${escapeHtml(c.name)}</div>
+              <div class="cuisine-venue">${escapeHtml(venue)}</div>
+            </div>
+            ${renderDishVisual(c.heroDish, { mode: 'finished', size: 48 })}
+          </div>
+          ${isFresh
+            ? '<div class="fresh-pill">Start New Truck! →</div>'
+            : `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <span class="tier-badge">T${slot.tier}${slot.goldenSeal ? ' 👑' : ''}</span>
+                <span style="font-size:0.74rem;font-weight:800;color:#B45309;">★ ${slot.starRating.toFixed(2)}</span>
+              </div>
+              <div class="cuisine-meta-row">
+                <span>Day ${slot.day}</span>
+                <span style="color:#15803D;font-family:var(--font-mono);">$${slot.cash}</span>
+              </div>
+            `
+          }
+        </button>
+      `;
+    }).join('');
+  }
+
+  function openCuisineSlot(cuisineId) {
+    SFX.unlock();
+    SFX.uiClick();
+    state.activeCuisine = cuisineId;
+    const slot = state.slots[cuisineId];
+    slot.started = true;
+    saveState();
+    currentTab = 'service';
+    renderKitchenHub();
+    showScreen('screen-kitchen');
+  }
+
+  function updateNavDots(slot, cuisineId) {
+    const dishes = DISHES.filter((d) => d.cuisine === cuisineId);
+    const canBuyDish = dishes.some((d) => !slot.unlockedDishes.includes(d.id) && getDishUnlockTier(d) <= slot.tier && slot.cash >= d.unlockCost);
+    document.getElementById('nav-dot-menu').style.display = canBuyDish ? 'block' : 'none';
+
+    const canBuyGear = GEAR_DEFS.some((g) => slot.gear[g.id] < MAX_UPGRADE_LEVEL && slot.cash >= g.costs[slot.gear[g.id] - 1]);
+    const canBuyQual = slot.ingredientQuality < MAX_UPGRADE_LEVEL && slot.cash >= INGREDIENT_QUALITY_COSTS[slot.ingredientQuality - 1];
+    const canBuyHelper = HELPER_DEFS.some((h) => !slot.helpers[h.id] && slot.tier >= h.tierReq && slot.cash >= h.cost);
+    const showKitchenDot = canUpgradeVenue(slot) || canBuyGear || canBuyQual || canBuyHelper;
+    document.getElementById('nav-dot-kitchen').style.display = showKitchenDot ? 'block' : 'none';
+  }
+
+  function renderKitchenHub() {
+    const cuisineId = state.activeCuisine;
+    if (!cuisineId || !CUISINE_MAP[cuisineId]) {
+      renderTitleHub();
+      showScreen('screen-hub');
+      return;
+    }
+    const cuisine = CUISINE_MAP[cuisineId];
+    const slot = state.slots[cuisineId];
+
+    document.getElementById('app').setAttribute('data-cuisine', cuisineId);
+    document.getElementById('top-cuisine-name').textContent = cuisine.name;
+    document.getElementById('top-tier-badge').textContent = `Tier ${slot.tier}${slot.goldenSeal ? ' · 👑 Seal' : ''}`;
+    document.getElementById('top-venue-name').textContent = cuisine.venues[slot.tier - 1];
+    document.getElementById('top-day-pill').textContent = `Day ${slot.day}`;
+    document.getElementById('top-star-pill').textContent = `★ ${slot.starRating.toFixed(2)}`;
+    document.getElementById('top-cash-pill').textContent = `$${slot.cash}`;
+
+    document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === currentTab);
+    });
+    updateNavDots(slot, cuisineId);
+
+    const container = document.getElementById('kitchen-tab-content');
+    if (currentTab === 'service') {
+      container.innerHTML = renderServiceTab(cuisine, slot);
+    } else if (currentTab === 'menu') {
+      container.innerHTML = renderMenuTab(cuisine, slot);
+    } else if (currentTab === 'kitchen') {
+      container.innerHTML = renderKitchenTab(cuisine, slot);
+    } else {
+      container.innerHTML = renderTrophiesTab(cuisine, slot);
+    }
+    container.scrollTop = 0;
+  }
+
+  function renderServiceTab(cuisine, slot) {
+    const evt = EVENT_MAP[slot.todayEventId] || SHIFT_EVENTS[0];
+    const criticInfo = getNextCriticForSlot(slot);
+    const nextTier = slot.tier < 5 ? slot.tier + 1 : null;
+    const nextVenue = nextTier ? cuisine.venues[nextTier - 1] : null;
+    const reqStars = nextTier ? TIER_REQUIREMENTS[nextTier].stars : 5.0;
+    const prevStars = slot.tier === 1 ? 1.0 : TIER_REQUIREMENTS[slot.tier].stars;
+    const pct = nextTier
+      ? Math.max(0, Math.min(100, ((slot.starRating - prevStars) / Math.max(0.1, reqStars - prevStars)) * 100))
+      : Math.min(100, ((slot.starRating - 4.0) / 1.0) * 100);
+
+    let criticBadgeHtml = '';
+    if (criticInfo.ready) {
+      criticBadgeHtml = `<span class="critic-pill ready">★ ${escapeHtml(criticInfo.critic.name)} Visiting Today!</span>`;
+    } else if (nextTier && slot.criticPassedTier >= nextTier) {
+      criticBadgeHtml = '<span class="critic-pill passed">✓ Critic Passed! Check Kitchen</span>';
+    } else if (slot.tier === 5 && slot.goldenSeal) {
+      criticBadgeHtml = '<span class="critic-pill passed">👑 Golden Buttercup Legend!</span>';
+    } else {
+      criticBadgeHtml = `<span class="critic-pill locked">Critic at ★ ${criticInfo.starReq.toFixed(1)}</span>`;
+    }
+
+    const unlockedObjs = slot.unlockedDishes.map((id) => DISH_MAP[id]).filter(Boolean);
+    const specialChips = unlockedObjs.map((d) => {
+      const sel = slot.dailySpecialId === d.id;
+      return `
+        <button class="special-chip ${sel ? 'selected' : ''}" data-pick-special="${d.id}">
+          ${renderDishVisual(d.id, { mode: 'finished', size: 54 })}
+          <div class="special-chip-name">${escapeHtml(d.name)}</div>
+          <div class="special-chip-tag">${sel ? '★ +35% TIP' : `$${getDishPrice(d, slot)}`}</div>
+        </button>
+      `;
+    }).join('');
+
+    const tierCap = TIER_STAR_CAPS[slot.tier] || 0.08;
+
+    return `
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">Venue Ladder · Tier ${slot.tier} / 5</div>
+          ${criticBadgeHtml}
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${pct.toFixed(1)}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.75rem;color:var(--ink-muted);font-weight:700;">
+          <span>${escapeHtml(cuisine.venues[slot.tier - 1])}</span>
+          <span>${nextVenue ? `Next: ${escapeHtml(nextVenue)} (★${reqStars.toFixed(1)})` : '5-Star Flagship!'}</span>
+        </div>
+        <div class="muted" style="margin-top:5px;font-size:0.72rem;">
+          Shift Star Cap: up to <strong>+${tierCap.toFixed(2)} ★</strong> · ${slot.tier >= 2 ? `🔮 Secret Orders active (${slot.secretMenuFound.length}/4 found)` : 'Reach Tier 2 to unlock Off-Menu Secret Orders!'}
+        </div>
+      </div>
+
+      <div class="card card-gold">
+        <div class="card-title-row">
+          <div class="card-title">${evt.icon} Day ${slot.day} Forecast: ${escapeHtml(evt.name)}</div>
+        </div>
+        <div style="font-size:0.83rem;color:#4B320A;line-height:1.35;font-weight:600;">${escapeHtml(evt.desc)}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">⭐ Pick Today's Daily Special</div>
+          <span class="muted">+35% Tip &amp; High Demand</span>
+        </div>
+        <div class="special-strip">${specialChips}</div>
+      </div>
+
+      <button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">
+        🔔 OPEN FOR SERVICE (2:00)
+      </button>
+      <div class="muted" style="text-align:center;margin-top:8px;">
+        One order at a time · Fast serves = Blazing 2× tips · No rage-quits!
+      </div>
+    `;
+  }
+
+  function renderStepTags(steps) {
+    return steps.map((s) => {
+      const cls = s.type === 'temp' ? 'step-tag tag-temp' : s.type === 'drink' ? 'step-tag tag-drink' : 'step-tag';
+      return `<span class="${cls}">${escapeHtml(s.type)}</span>`;
+    }).join('');
+  }
+
+  function renderMenuTab(cuisine, slot) {
+    const groups = [
+      { key: 'main', label: 'Mains (5 Signature Courses)' },
+      { key: 'side', label: 'Sides (Combos & Big Checks)' },
+      { key: 'drink', label: 'Custom Drinks (Ice & Flavors)' }
+    ];
+
+    const baseHtml = groups.map((g) => {
+      const items = DISHES.filter((d) => d.cuisine === cuisine.id && d.type === g.key);
+      const rows = items.map((d) => {
+        const unlocked = slot.unlockedDishes.includes(d.id);
+        const reqTier = getDishUnlockTier(d);
+        const tierOk = slot.tier >= reqTier;
+        const canAfford = slot.cash >= d.unlockCost;
+        const price = getDishPrice(d, slot);
+        const isSpec = slot.dailySpecialId === d.id;
+
+        let actionHtml = '';
+        if (unlocked) {
+          actionHtml = '<span class="critic-pill passed">✓ On Menu</span>';
+        } else if (!tierOk) {
+          actionHtml = `<span class="critic-pill locked">Tier ${reqTier}</span>`;
+        } else {
+          actionHtml = `<button class="btn btn-gold btn-sm" data-unlock-dish="${d.id}" ${canAfford ? '' : 'disabled'}>Unlock $${d.unlockCost}</button>`;
+        }
+
+        const tierLabel = d.tier === 5 ? 'T4★ Signature' : `T${d.tier}`;
+
+        return `
+          <div class="menu-row ${unlocked ? '' : 'locked'}">
+            ${renderDishVisual(d.id, { mode: 'finished', size: 62 })}
+            <div class="menu-info">
+              <div class="menu-name">
+                <span>${escapeHtml(d.name)}</span>
+                ${isSpec ? '<span class="mod-badge extra">★ Special</span>' : ''}
+              </div>
+              <div class="menu-meta">
+                <span>${tierLabel}</span>
+                <span>Base <strong>$${price}</strong></span>
+                <span>${d.steps.length} step${d.steps.length > 1 ? 's' : ''}</span>
+              </div>
+              <div class="step-dots">${renderStepTags(d.steps)}</div>
+            </div>
+            <div>${actionHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `<div class="section-heading"><span>${g.label}</span><span>${items.filter((i) => slot.unlockedDishes.includes(i.id)).length}/${items.length}</span></div>${rows}`;
+    }).join('');
+
+    // Secret Menu Ledger (X/4)
+    const secrets = cuisine.secretDishes || [];
+    const foundSet = new Set(slot.secretMenuFound || []);
+    const secretRows = secrets.map((sd) => {
+      const discovered = foundSet.has(sd.id);
+      if (discovered) {
+        const price = getDishPrice(sd, slot);
+        return `
+          <div class="menu-row secret-found">
+            ${renderDishVisual(sd.id, { mode: 'finished', size: 62 })}
+            <div class="menu-info">
+              <div class="menu-name">
+                <span>${escapeHtml(sd.name)}</span>
+                <span class="mod-badge secret">★ SECRET</span>
+              </div>
+              <div class="menu-meta">
+                <span>Off-Menu</span>
+                <span>Base <strong>$${price}</strong></span>
+                <span>+50% Tip Bonus</span>
+              </div>
+              <div class="step-dots">${renderStepTags(sd.steps)}</div>
+            </div>
+            <div><span class="critic-pill secret">✓ Found</span></div>
+          </div>
+        `;
+      }
+      return `
+        <div class="menu-row secret-locked">
+          <div class="dish-visual secret-mystery" style="width:62px;height:62px;">???</div>
+          <div class="menu-info">
+            <div class="menu-name">
+              <span style="color:#5B21B6;">??? Secret Request</span>
+            </div>
+            <div class="menu-meta" style="color:#6B21A8;line-height:1.3;">
+              <span>${escapeHtml(sd.hint)}</span>
+            </div>
+          </div>
+          <div><span class="critic-pill locked">Tier 2+</span></div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      ${baseHtml}
+      <div class="section-heading secret-heading">
+        <span>🔮 Secret Menu (${foundSet.size}/${secrets.length})</span>
+        <span>+50% Hooked 'Em Up Tip</span>
+      </div>
+      ${secretRows}
+    `;
+  }
+
+  function renderKitchenTab(cuisine, slot) {
+    // 1. Venue Tier Upgrade Card with Checkmark Progress Pills
+    let venueCardHtml = '';
+    const vStatus = getVenueRequirementsStatus(slot);
+    if (vStatus) {
+      const { nextTier, req } = vStatus;
+      const nextName = cuisine.venues[nextTier - 1];
+      const criticName = CRITICS[req.criticIdx].name;
+
+      const pills = [
+        {
+          met: vStatus.starOk,
+          label: vStatus.starOk
+            ? `✓ ★ ${req.stars.toFixed(1)}`
+            : `★ ${slot.starRating.toFixed(2)} / ${req.stars.toFixed(1)}`
+        },
+        {
+          met: vStatus.criticOk,
+          label: vStatus.criticOk
+            ? '✓ Critic Passed'
+            : `Critic: ${criticName.split(' ')[0]}`
+        },
+        {
+          met: vStatus.dishesOk,
+          label: vStatus.dishesOk
+            ? `✓ Menu ${vStatus.unlockedCount}/${req.minDishes}`
+            : `Menu ${vStatus.unlockedCount}/${req.minDishes} (${req.minDishes - vStatus.unlockedCount} left)`
+        },
+        {
+          met: vStatus.upgradesOk,
+          label: vStatus.upgradesOk
+            ? `✓ Upgrades ${vStatus.totalUpgrades}/${req.minUpgrades}`
+            : `Upgrades ${vStatus.totalUpgrades}/${req.minUpgrades} (${req.minUpgrades - vStatus.totalUpgrades} left)`
+        }
+      ];
+      if (req.minHelpers > 0) {
+        pills.push({
+          met: vStatus.helpersOk,
+          label: vStatus.helpersOk
+            ? `✓ Helpers ${vStatus.hiredHelpers}/${req.minHelpers}`
+            : `Helpers ${vStatus.hiredHelpers}/${req.minHelpers} (${req.minHelpers - vStatus.hiredHelpers} left)`
+        });
+      }
+      pills.push({
+        met: vStatus.cashOk,
+        label: vStatus.cashOk
+          ? `✓ Lease $${req.cost}`
+          : `Lease $${slot.cash}/$${req.cost}`
+      });
+
+      venueCardHtml = `
+        <div class="card card-gold">
+          <div class="card-title-row">
+            <div class="card-title">🚀 Venue Lease: Tier ${slot.tier} → ${nextTier}</div>
+            <span class="tier-badge">${escapeHtml(nextName)}</span>
+          </div>
+          <div class="req-pills-grid">
+            ${pills.map((p) => `<span class="req-pill ${p.met ? 'met' : 'unmet'}">${escapeHtml(p.label)}</span>`).join('')}
+          </div>
+          <button class="btn btn-green btn-block" id="upgrade-venue-btn" ${vStatus.ready ? '' : 'disabled'}>
+            Sign Lease: ${escapeHtml(nextName)} ($${req.cost})
+          </button>
+        </div>
+      `;
+    } else {
+      venueCardHtml = `
+        <div class="card card-gold">
+          <div class="card-title">👑 5-Star Flagship Achieved: ${escapeHtml(cuisine.venues[4])}</div>
+          <div class="muted" style="margin-top:4px;color:#5C3D0C;">
+            ${slot.goldenSeal
+              ? 'You hold the Golden Buttercup Seal! Every critic bows before your spatula.'
+              : 'Reach ★ 4.90 to summon Antonius "The Palate" Vance for the Golden Buttercup Seal!'}
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. Gear Upgrades (Lv 1-10)
+    const pipIndices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const gearRows = GEAR_DEFS.map((g) => {
+      const lv = slot.gear[g.id];
+      const maxed = lv >= MAX_UPGRADE_LEVEL;
+      const cost = maxed ? 0 : g.costs[lv - 1];
+      const pips = pipIndices.map((i) => `<span class="pip ${i <= lv ? 'filled' : ''}"></span>`).join('');
+      return `
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name">${g.icon} ${g.name} <span class="muted">Lv ${lv}/${MAX_UPGRADE_LEVEL}</span></div>
+            <div class="upgrade-desc">${g.desc}</div>
+            <div class="level-pips">${pips}</div>
+          </div>
+          <div>
+            ${maxed
+              ? '<span class="critic-pill passed">MAX</span>'
+              : `<button class="btn btn-primary btn-sm" data-buy-gear="${g.id}" ${slot.cash >= cost ? '' : 'disabled'}>$${cost}</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 3. Ingredient Quality (Lv 1-10)
+    const qLv = slot.ingredientQuality;
+    const qMax = qLv >= MAX_UPGRADE_LEVEL;
+    const qCost = qMax ? 0 : INGREDIENT_QUALITY_COSTS[qLv - 1];
+    const qPips = pipIndices.map((i) => `<span class="pip ${i <= qLv ? 'filled' : ''}"></span>`).join('');
+
+    // 4. Passive Helpers (Tier 3+)
+    const helperRows = HELPER_DEFS.map((h) => {
+      const hired = !!slot.helpers[h.id];
+      const tierOk = slot.tier >= h.tierReq;
+      let btn = '';
+      if (hired) {
+        btn = '<span class="critic-pill passed">✓ Hired</span>';
+      } else if (!tierOk) {
+        btn = `<span class="critic-pill locked">Tier ${h.tierReq}+</span>`;
+      } else {
+        btn = `<button class="btn btn-gold btn-sm" data-buy-helper="${h.id}" ${slot.cash >= h.cost ? '' : 'disabled'}>Hire $${h.cost}</button>`;
+      }
+      return `
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name">${h.icon} ${h.name}</div>
+            <div class="upgrade-desc">${h.desc}</div>
+          </div>
+          <div>${btn}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      ${venueCardHtml}
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🛠️ Kitchen Gear</div>
+          <span class="muted">${getTotalUpgrades(slot)} Total Upgrades</span>
+        </div>
+        ${gearRows}
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🥩 Ingredient Quality</div>
+          <span class="muted">+${(qLv - 1) * 9}% Menu Value</span>
+        </div>
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name">Prime Pantry <span class="muted">Lv ${qLv}/${MAX_UPGRADE_LEVEL}</span></div>
+            <div class="upgrade-desc">Boosts base prices &amp; tips on all dishes by +9% per level.</div>
+            <div class="level-pips">${qPips}</div>
+          </div>
+          <div>
+            ${qMax
+              ? '<span class="critic-pill passed">MAX</span>'
+              : `<button class="btn btn-primary btn-sm" id="buy-quality-btn" ${slot.cash >= qCost ? '' : 'disabled'}>$${qCost}</button>`
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🤝 Passive Helpers</div>
+          <span class="muted">Unlock at Tier 3+</span>
+        </div>
+        ${helperRows}
+      </div>
+    `;
+  }
+
+  function renderTrophiesTab(cuisine, slot) {
+    const wall = getTrophyTotals();
+    const badges = [
+      { title: 'First Bell', sub: 'Serve 10 dishes', earned: wall.totalDishes >= 10 },
+      { title: 'Hot Streak', sub: 'Reach a 10+ Flow Streak', earned: wall.bestStreak >= 10 },
+      { title: 'Secret Foodie', sub: 'Discover 4 Secret Requests', earned: wall.totalSecretsFound >= 4 },
+      { title: 'Critic Charmer', sub: 'Pass 3 Food Critics', earned: wall.criticsPassed >= 3 },
+      { title: 'Big Night', sub: 'Earn $350+ in one shift', earned: wall.bestShiftCash >= 350 },
+      { title: 'Menu Maven', sub: 'Unlock 20+ dishes', earned: wall.totalUnlocked >= 20 },
+      { title: 'Flagship Chef', sub: 'Reach Tier 5 anywhere', earned: wall.highestTier >= 5 },
+      { title: 'Golden Seal', sub: 'Pass Sovereign Critic', earned: wall.goldenSeals >= 1 }
+    ];
+
+    const cuisineRows = CUISINES.map((c) => {
+      const s = state.slots[c.id];
+      return `
+        <div class="wall-row">
+          <div>
+            <strong>${c.emoji} ${escapeHtml(c.name)}</strong>
+            <span class="muted"> · ${escapeHtml(c.venues[s.tier - 1])}</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:0.74rem;font-weight:800;">
+            T${s.tier} · ★${s.starRating.toFixed(2)} · 🔮${(s.secretMenuFound || []).length}/4
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">${cuisine.emoji} ${escapeHtml(cuisine.name)} Career</div>
+          <span class="version-pill" style="background:var(--chalk);color:#FFE599;">${APP_VERSION}</span>
+        </div>
+        <div class="receipt-line"><span>Days Operated</span><strong>${slot.day}</strong></div>
+        <div class="receipt-line"><span>Dishes Served</span><strong>${slot.stats.dishesServed}</strong></div>
+        <div class="receipt-line"><span>Perfect / Good / Sloppy</span><strong>${slot.stats.perfects} / ${slot.stats.goods} / ${slot.stats.sloppies}</strong></div>
+        <div class="receipt-line"><span>Best Shift Cash</span><strong>$${slot.stats.bestShiftCash}</strong></div>
+        <div class="receipt-line"><span>Best Flow Streak</span><strong>🔥 ${slot.stats.bestStreak}</strong></div>
+        <div class="receipt-line"><span>Menu Unlocked</span><strong>${slot.unlockedDishes.length} / ${(cuisine.dishes || []).length}</strong></div>
+        <div class="receipt-line"><span>Secret Menu Found</span><strong>🔮 ${(slot.secretMenuFound || []).length} / ${(cuisine.secretDishes || []).length}</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">🏆 Culinary Trophy Wall (${CUISINES.length} Cuisines)</div>
+          <span class="muted">${wall.totalDishes} Dishes</span>
+        </div>
+        ${cuisineRows}
+        <div class="badge-grid">
+          ${badges.map((b) => `
+            <div class="trophy-chip ${b.earned ? 'earned' : ''}">
+              <div class="trophy-chip-title">${b.earned ? '🏅' : '🔒'} ${b.title}</div>
+              <div class="trophy-chip-sub">${b.sub}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">⚙️ Settings &amp; Slots</div>
+          <span class="muted">Order Up, Buttercup ${APP_VERSION}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <button class="btn btn-outline btn-block" id="trophies-mute-btn">
+            ${state.muted ? '🔇 Sound Effects: MUTED (Tap to Unmute)' : '🔊 Sound Effects: ON (Tap to Mute)'}
+          </button>
+          <button class="btn btn-gold btn-block" id="switch-cuisine-btn">
+            🚚 Switch Cuisine (Title Hub)
+          </button>
+          <button class="btn btn-danger btn-block" id="reset-cuisine-btn">
+            Reset ${escapeHtml(cuisine.name)} Slot
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  /* =====================================================================
+     8. ACTIVE 2-MINUTE SHIFT ENGINE & ALL 7 QTE MODES
+     ===================================================================== */
+  let shift = null;
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function pickArchetypeForEvent(evt) {
+    if (evt.favArchetypes && Math.random() < 0.42) {
+      const fav = ARCHETYPES.filter((a) => evt.favArchetypes.includes(a.id));
+      if (fav.length) return pickRandom(fav);
+    }
+    return pickRandom(ARCHETYPES);
+  }
+
+  function getEligibleSecrets(cuisine, slot) {
+    if (slot.tier < 2) return [];
+    const list = cuisine.secretDishes || [];
+    return list.filter((sd) => {
+      const prereqs = Array.isArray(sd.prereqs) ? sd.prereqs : [];
+      return prereqs.every((pid) => slot.unlockedDishes.includes(pid));
+    });
+  }
+
+  function buildOrderForCustomer(cuisine, slot, evt, isCritic, criticObj) {
+    const unlocked = slot.unlockedDishes.map((id) => DISH_MAP[id]).filter(Boolean);
+    const mains = unlocked.filter((d) => d.type === 'main');
+    const sides = unlocked.filter((d) => d.type === 'side');
+    const drinks = unlocked.filter((d) => d.type === 'drink');
+
+    const pickWeightedDish = (list) => {
+      if (list.length === 1) return list[0];
+      const bag = [];
+      for (const d of list) {
+        let w = 2 + d.tier;
+        if (d.id === slot.dailySpecialId) w += 4;
+        for (let i = 0; i < w; i++) bag.push(d);
+      }
+      return pickRandom(bag);
+    };
+
+    const tier = slot.tier;
+    const baseModChance = [0, 0.14, 0.30, 0.48, 0.65, 0.80][tier] || 0.2;
+    const cust = isCritic ? null : pickArchetypeForEvent(evt);
+    const modChance = isCritic ? 0.85 : Math.max(0.08, Math.min(0.92, baseModChance + (cust ? cust.modBias : 0)));
+
+    function makeOrderItem(dish, allowMod, isSecretOrder) {
+      let mod = null;
+      const hasBuild = dish.steps.some((s) => s.type === 'build');
+      if (allowMod && hasBuild && dish.allowedMods && dish.allowedMods.length > 0 && Math.random() < modChance) {
+        mod = pickRandom(dish.allowedMods);
+      }
+
+      // Generate Doneness / Temp target if dish uses 'temp' QTE
+      let tempTargetIdx = null;
+      if (dish.steps.some((s) => s.type === 'temp')) {
+        tempTargetIdx = tier === 1
+          ? pickRandom([1, 2, 3])
+          : pickRandom([0, 1, 2, 3, 4]);
+      }
+
+      // Generate Custom Drink order if dish uses 'drink' QTE
+      let drinkOrder = null;
+      if (dish.steps.some((s) => s.type === 'drink')) {
+        const cfg = dish.drinkConfig || { mode: 'iced', flavors: cuisine.drinkFlavors || [{ name: 'House Soda', color: '#4A1F12', foam: '#EBD3B5' }] };
+        const flavor = pickRandom(cfg.flavors);
+        let iceLevel = null;
+        if (cfg.mode === 'iced') {
+          iceLevel = pickRandom(ICE_OPTIONS);
+        } else if (cfg.mode === 'whip') {
+          iceLevel = pickRandom(WHIP_OPTIONS);
+        }
+        drinkOrder = {
+          mode: cfg.mode || 'iced',
+          iceLevel,
+          flavor
+        };
+      }
+
+      return {
+        dish,
+        mod,
+        tempTargetIdx,
+        drinkOrder,
+        isSpecial: dish.id === slot.dailySpecialId,
+        isSecret: !!isSecretOrder,
+        quality: 'perfect',
+        flaw: null,
+        flawKey: null,
+        done: false
+      };
+    }
+
+    // Off-Menu Secret Request roll (~14% at Tier 2+ for non-critic tickets)
+    let isSecretTicket = false;
+    let secretDish = null;
+    if (!isCritic && tier >= 2) {
+      const eligible = getEligibleSecrets(cuisine, slot);
+      if (eligible.length > 0 && Math.random() < 0.14) {
+        // Gently favor undiscovered secrets so players can complete their ledger
+        const unfound = eligible.filter((s) => !(slot.secretMenuFound || []).includes(s.id));
+        secretDish = (unfound.length > 0 && Math.random() < 0.72) ? pickRandom(unfound) : pickRandom(eligible);
+        isSecretTicket = true;
+      }
+    }
+
+    const items = [];
+    if (isSecretTicket && secretDish) {
+      items.push(makeOrderItem(secretDish, true, true));
+      // Occasionally pair a drink or side with secret order in higher tiers
+      if (tier >= 3 && drinks.length > 0 && !secretDish.steps.some((s) => s.type === 'drink') && Math.random() < 0.35) {
+        items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
+      }
+    } else {
+      const mainDish = isCritic
+        ? mains.slice().sort((a, b) => b.tier - a.tier)[0]
+        : pickWeightedDish(mains);
+      items.push(makeOrderItem(mainDish, true, false));
+
+      const comboBoost = evt.comboBonus || 0;
+      if (tier >= 2 || isCritic) {
+        const sideChance = isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78) + comboBoost;
+        const drinkChance = isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78) + comboBoost;
+        if (sides.length > 0 && Math.random() < sideChance) {
+          items.push(makeOrderItem(pickWeightedDish(sides), tier >= 3, false));
+        }
+        if (drinks.length > 0 && Math.random() < drinkChance) {
+          items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
+        }
+      } else if (tier === 1) {
+        if (drinks.length > 0 && Math.random() < 0.38 + comboBoost) {
+          items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
+        } else if (sides.length > 0 && Math.random() < 0.32 + comboBoost) {
+          items.push(makeOrderItem(pickWeightedDish(sides), false, false));
+        }
+      }
+    }
+
+    const totalSteps = items.reduce((acc, it) => acc + it.dish.steps.length, 0);
+    const baseSec = 17 + totalSteps * 5.4 + (tier === 1 ? 6 : tier === 2 ? 3 : 0) + (isSecretTicket ? 4 : 0);
+    const lampMult = 1 + (slot.gear.lamp - 1) * 0.08;
+    const busserMult = slot.helpers.busser ? 1.15 : 1.0;
+    const archMult = isCritic ? 1.08 : (cust ? cust.patienceMult : 1.0);
+    const maxPatience = baseSec * lampMult * busserMult * (evt.patienceMult || 1.0) * archMult;
+
+    let quip = isCritic ? criticObj.greeting : pickRandom(cust.greetings);
+    if (isSecretTicket && secretDish && secretDish.customerQuip) {
+      quip = secretDish.customerQuip;
+    } else if (!isCritic && Array.isArray(cuisine.customQuips) && cuisine.customQuips.length > 0 && Math.random() < 0.28) {
+      quip = pickRandom(cuisine.customQuips);
+    }
+
+    return {
+      isCritic,
+      isSecret: isSecretTicket,
+      secretDish,
+      critic: criticObj,
+      archetype: cust,
+      name: isCritic ? criticObj.name : cust.name,
+      quip,
+      appearance: isCritic ? criticObj.appearance : cust.appearance,
+      items,
+      itemIdx: 0,
+      stepIdx: 0,
+      phase: 'cook',
+      maxPatience,
+      patience: maxPatience,
+      mistakes: 0,
+      flaws: [],
+      flawKeys: []
+    };
+  }
+
+  function startShift() {
+    SFX.unlock();
+    SFX.bell();
+    const slot = getActiveSlot();
+    const cuisine = CUISINE_MAP[state.activeCuisine];
+    const evt = EVENT_MAP[slot.todayEventId] || SHIFT_EVENTS[0];
+    const criticInfo = getNextCriticForSlot(slot);
+
+    shift = {
+      cuisine,
+      slot,
+      evt,
+      timeLeft: SHIFT_DURATION_SEC,
+      lastTicketMode: false,
+      paused: false,
+      reacting: false,
+      rafId: null,
+      lastTs: 0,
+      streak: 0,
+      bestStreak: 0,
+      ticketsServed: 0,
+      dishesServed: 0,
+      servedDishIds: [],
+      perfects: 0,
+      goods: 0,
+      sloppies: 0,
+      baseCash: 0,
+      tipCash: 0,
+      specialBonusCash: 0,
+      secretBonusCash: 0,
+      newSecretsDiscovered: [],
+      criticScheduled: criticInfo.ready,
+      criticInfo: criticInfo.ready ? criticInfo : null,
+      criticVisited: false,
+      criticResult: null,
+      ticket: null,
+      qte: null,
+      autoNextTimer: null
+    };
+
+    document.getElementById('shift-reaction-banner').classList.remove('active');
+    document.getElementById('modal-pause').classList.remove('active');
+    document.getElementById('modal-receipt').classList.remove('active');
+
+    showScreen('screen-shift');
+    spawnNextTicket();
+    shift.lastTs = performance.now();
+    shift.rafId = requestAnimationFrame(shiftLoop);
+  }
+
+  function spawnNextTicket() {
+    if (!shift) return;
+    let summonCritic = false;
+    if (shift.criticScheduled && !shift.criticVisited) {
+      if (shift.ticketsServed >= 2 || shift.timeLeft <= 45) {
+        summonCritic = true;
+        shift.criticVisited = true;
+      }
+    }
+    shift.ticket = buildOrderForCustomer(
+      shift.cuisine,
+      shift.slot,
+      shift.evt,
+      summonCritic,
+      summonCritic ? shift.criticInfo.critic : null
+    );
+    if (summonCritic) {
+      SFX.critic();
+      showToast(`⭐ Food Critic ${shift.criticInfo.critic.name} arrived!`);
+    } else if (shift.ticket.isSecret) {
+      SFX.secretChime();
+      showToast('🔮 Off-Menu Secret Request! +50% Tip!');
+    }
+    renderTicketCard();
+    initCurrentStep();
+  }
+
+  function getPatienceTier(ratio) {
+    if (ratio >= 0.72) return { name: 'BLAZING', mult: 2.0, color: '#22C55E', textColor: '#15803D' };
+    if (ratio >= 0.42) return { name: 'HOT', mult: 1.5, color: '#EAB308', textColor: '#B45309' };
+    if (ratio >= 0.15) return { name: 'WARM', mult: 1.0, color: '#F97316', textColor: '#C2410C' };
+    return { name: 'LUKEWARM', mult: 0.0, color: '#94A3B8', textColor: '#475569' };
+  }
+
+  function renderTicketCard() {
+    const t = shift.ticket;
+    const card = document.getElementById('shift-ticket-card');
+    card.classList.toggle('critic-ticket', !!t.isCritic);
+    card.classList.toggle('secret-ticket', !!t.isSecret);
+    document.getElementById('shift-cust-avatar').innerHTML = renderCustomerPortrait(t.appearance, 'neutral');
+    document.getElementById('shift-cust-name').textContent = t.name;
+    document.getElementById('shift-critic-tag').style.display = t.isCritic ? 'inline-block' : 'none';
+    document.getElementById('shift-secret-tag').style.display = t.isSecret ? 'inline-block' : 'none';
+    document.getElementById('shift-cust-quip').textContent = `“${t.quip}”`;
+
+    const itemsEl = document.getElementById('shift-ticket-items');
+    itemsEl.innerHTML = t.items.map((it, idx) => {
+      let cls = 'ticket-item-pill';
+      let prefix = '';
+      if (it.done) {
+        cls += it.quality === 'sloppy' ? ' sloppy-done' : ' done';
+        prefix = it.quality === 'sloppy' ? '⚠ ' : '✓ ';
+      } else if (t.phase === 'cook' && idx === t.itemIdx) {
+        cls += ' active';
+        prefix = '▶ ';
+      }
+      const modHtml = it.mod
+        ? `<span class="mod-badge ${it.mod.kind === 'NO' ? 'no' : 'extra'}">${it.mod.kind} ${escapeHtml(it.mod.item)}</span>`
+        : '';
+      const tempHtml = it.tempTargetIdx !== null && it.tempTargetIdx !== undefined
+        ? `<span class="mod-badge temp">🔥 ${escapeHtml(TEMP_BANDS[it.tempTargetIdx].name)}</span>`
+        : '';
+      let drinkHtml = '';
+      if (it.drinkOrder) {
+        const parts = [];
+        if (it.drinkOrder.iceLevel) parts.push(it.drinkOrder.iceLevel);
+        parts.push(it.drinkOrder.flavor.name);
+        drinkHtml = `<span class="mod-badge drink">🥤 ${escapeHtml(parts.join(' · '))}</span>`;
+      }
+      const specHtml = it.isSpecial ? '<span class="mod-badge special">★ SPEC</span>' : '';
+      const secHtml = it.isSecret ? '<span class="mod-badge secret">🔮 +50%</span>' : '';
+      return `<span class="${cls}">${prefix}${escapeHtml(it.dish.name)}</span>${tempHtml}${drinkHtml}${modHtml}${specHtml}${secHtml}`;
+    }).join('');
+
+    updateShiftHud();
+  }
+
+  function updateShiftHud() {
+    if (!shift) return;
+    const clockEl = document.getElementById('shift-clock');
+    if (shift.lastTicketMode) {
+      clockEl.textContent = 'LAST TICKET!';
+      clockEl.className = 'clock-pill last-ticket';
+    } else {
+      const s = Math.max(0, Math.ceil(shift.timeLeft));
+      const m = Math.floor(s / 60);
+      const sec = String(s % 60).padStart(2, '0');
+      clockEl.textContent = `${m}:${sec}`;
+      clockEl.className = s <= 20 ? 'clock-pill warn' : 'clock-pill';
+    }
+    const earned = Math.round(shift.baseCash + shift.tipCash + shift.specialBonusCash + shift.secretBonusCash);
+    document.getElementById('shift-cash').textContent = `$${earned}`;
+    const streakBonusPct = Math.min(100, shift.streak * 10 + (shift.slot.helpers.expediter && shift.streak > 0 ? 15 : 0));
+    document.getElementById('shift-streak').textContent = shift.streak > 0 ? `🔥 ${shift.streak} (+${streakBonusPct}%)` : '🔥 0';
+
+    if (shift.ticket) {
+      const ratio = Math.max(0, Math.min(1, shift.ticket.patience / shift.ticket.maxPatience));
+      const pt = getPatienceTier(ratio);
+      const fill = document.getElementById('shift-patience-fill');
+      const lbl = document.getElementById('shift-patience-label');
+      fill.style.width = `${(ratio * 100).toFixed(1)}%`;
+      fill.style.backgroundColor = pt.color;
+      lbl.textContent = `${pt.name} ${pt.mult.toFixed(1)}×`;
+      lbl.style.color = pt.textColor;
+    }
+  }
+
+  function flashStageFeedback(text, kind) {
+    const el = document.getElementById('stage-feedback');
+    el.textContent = text;
+    el.className = `stage-feedback ${kind}`;
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+
+  function triggerSloppyMistake(flawKey) {
+    const t = shift.ticket;
+    const item = t.items[t.itemIdx];
+    const tag = FLAW_TAGS[flawKey] || 'Sloppy!';
+    SFX.sloppy();
+    t.mistakes++;
+    t.flaws.push(tag);
+    t.flawKeys.push(flawKey);
+    item.quality = 'sloppy';
+    item.flaw = tag;
+    item.flawKey = flawKey;
+    shift.streak = 0;
+    updateShiftHud();
+
+    const card = document.getElementById('shift-ticket-card');
+    card.classList.remove('wobble');
+    void card.offsetWidth;
+    card.classList.add('wobble');
+
+    flashStageFeedback(`SLOPPY: ${tag}!`, 'sloppy');
+  }
+
+  function computeTempBandRanges(targetIdx, heatLv) {
+    // Target band widens gently with Steady Heat gear (Lv 1-10)
+    const targetW = 0.20 + (heatLv - 1) * 0.014; // 20% -> 32.6%
+    const otherW = (1.0 - targetW) / 4;
+    const ranges = [];
+    let cursor = 0;
+    for (let i = 0; i < 5; i++) {
+      const w = (i === targetIdx) ? targetW : otherW;
+      ranges.push({ idx: i, start: cursor, end: cursor + w, width: w, mid: cursor + w / 2 });
+      cursor += w;
+    }
+    ranges[4].end = 1.0;
+    return ranges;
+  }
+
+  function initCurrentStep() {
+    const t = shift.ticket;
+    if (t.phase === 'serve') {
+      initServeStep();
+      return;
+    }
+    const item = t.items[t.itemIdx];
+    const step = item.dish.steps[t.stepIdx];
+    const slot = shift.slot;
+
+    document.getElementById('stage-dish-name').textContent = item.dish.name;
+    document.getElementById('stage-step-pill').textContent = `Step ${t.stepIdx + 1}/${item.dish.steps.length}`;
+
+    if (step.type === 'tap') {
+      const baseTaps = step.taps || 5;
+      const knifeReduction = Math.floor((slot.gear.knives - 1) * 0.45);
+      const helperReduction = slot.helpers.prepCook ? 1 : 0;
+      const needed = Math.max(2, baseTaps - knifeReduction - helperReduction);
+      shift.qte = { type: 'tap', count: 0, needed, label: step.label };
+      renderLiveStage(item, 0, 'tap', []);
+      renderTapQTE();
+    } else if (step.type === 'sweetspot') {
+      const heatLv = slot.gear.heat;
+      const perfectHalf = 0.078 + (heatLv - 1) * 0.012;
+      const goodHalf = perfectHalf + 0.11 + (heatLv - 1) * 0.009;
+      const speed = 1.24 + (slot.tier - 1) * 0.11;
+      shift.qte = {
+        type: 'sweetspot',
+        pos: Math.random(),
+        dir: Math.random() < 0.5 ? 1 : -1,
+        speed,
+        center: 0.5,
+        perfectHalf,
+        goodHalf,
+        locked: false,
+        label: step.label
+      };
+      renderLiveStage(item, 0.25, 'sweetspot', []);
+      renderSweetspotQTE();
+    } else if (step.type === 'hold') {
+      const spoutLv = slot.gear.spout;
+      const perfectHalf = 0.078 + (spoutLv - 1) * 0.011;
+      const goodHalf = perfectHalf + 0.095 + (spoutLv - 1) * 0.008;
+      const target = 0.74;
+      const rate = Math.max(0.46, 0.70 - (spoutLv - 1) * 0.025);
+      shift.qte = {
+        type: 'hold',
+        fill: 0,
+        holding: false,
+        resolved: false,
+        target,
+        perfectHalf,
+        goodHalf,
+        rate,
+        lastPourSound: 0,
+        label: step.label
+      };
+      renderLiveStage(item, 0.08, 'hold', []);
+      renderHoldQTE();
+    } else if (step.type === 'drink') {
+      const spoutLv = slot.gear.spout;
+      const cfg = item.dish.drinkConfig || { mode: 'iced', flavors: shift.cuisine.drinkFlavors || [] };
+      const order = item.drinkOrder || {
+        mode: cfg.mode || 'iced',
+        iceLevel: cfg.mode === 'iced' ? 'Reg Ice' : cfg.mode === 'whip' ? 'Reg Whip' : null,
+        flavor: cfg.flavors[0]
+      };
+      const perfectHalf = 0.082 + (spoutLv - 1) * 0.011;
+      const goodHalf = perfectHalf + 0.095 + (spoutLv - 1) * 0.008;
+      const baseRate = Math.max(0.46, 0.68 - (spoutLv - 1) * 0.024);
+
+      shift.qte = {
+        type: 'drink',
+        label: step.label,
+        mode: order.mode,
+        flavors: cfg.flavors,
+        targetIce: order.iceLevel,
+        targetFlavor: order.flavor,
+        selectedIce: order.mode === 'hot' ? null : null,
+        selectedFlavor: null,
+        fill: 0,
+        holding: false,
+        resolved: false,
+        target: 0.75,
+        perfectHalf,
+        goodHalf,
+        baseRate,
+        lastPourSound: 0
+      };
+      renderLiveStage(item, 0.08, 'drink', [], {
+        drinkColor: order.flavor ? order.flavor.color : null,
+        drinkFoam: order.flavor ? order.flavor.foam : null,
+        drinkIce: 'No Ice'
+      });
+      renderDrinkQTE();
+    } else if (step.type === 'temp') {
+      const heatLv = slot.gear.heat;
+      const targetIdx = (item.tempTargetIdx !== null && item.tempTargetIdx !== undefined) ? item.tempTargetIdx : 2;
+      const ranges = computeTempBandRanges(targetIdx, heatLv);
+      const rate = Math.max(0.38, 0.56 - (heatLv - 1) * 0.016);
+
+      shift.qte = {
+        type: 'temp',
+        label: step.label,
+        targetIdx,
+        ranges,
+        pos: 0,
+        holding: false,
+        resolved: false,
+        rate,
+        lastSearSound: 0
+      };
+      renderLiveStage(item, 0.1, 'temp', []);
+      renderTempQTE();
+    } else if (step.type === 'build') {
+      const req = {};
+      const bannedNorms = new Set();
+      const extraNorms = new Set();
+      const pills = [];
+
+      for (const ing of item.dish.baseIngredients) {
+        pills.push(ing);
+        req[ing] = 1;
+      }
+      if (item.mod) {
+        const modNorm = normalizeIng(item.mod.item);
+        if (item.mod.kind === 'NO') {
+          bannedNorms.add(modNorm);
+          // Remove matching ingredient from required map (case-insensitive normalized match)
+          for (const key of Object.keys(req)) {
+            if (normalizeIng(key) === modNorm) delete req[key];
+          }
+          if (!pills.some((p) => normalizeIng(p) === modNorm)) {
+            pills.push(item.mod.item);
+          }
+        } else if (item.mod.kind === 'EXTRA') {
+          extraNorms.add(modNorm);
+          const existing = pills.find((p) => normalizeIng(p) === modNorm);
+          const targetKey = existing || item.mod.item;
+          if (!existing) pills.push(targetKey);
+          req[targetKey] = 2;
+        }
+      }
+
+      const trimmedPills = pills.slice(0, 6);
+      const counts = {};
+      let totalNeeded = 0;
+      for (const p of trimmedPills) {
+        counts[p] = 0;
+        if (req[p]) totalNeeded += req[p];
+      }
+
+      shift.qte = {
+        type: 'build',
+        pills: trimmedPills,
+        req,
+        bannedNorms,
+        extraNorms,
+        counts,
+        wrongHit: new Set(),
+        stacked: [],
+        totalNeeded,
+        doneCount: 0,
+        label: step.label
+      };
+      renderLiveStage(item, 0.1, 'build', []);
+      renderBuildQTE();
+    }
+  }
+
+  function renderLiveStage(item, progress, stepType, builtIngredients, extraOpts = {}) {
+    const wrap = document.getElementById('stage-visual-wrap');
+    wrap.innerHTML = renderDishVisual(item.dish.id, Object.assign({
+      mode: 'live',
+      size: 110,
+      progress,
+      stepIndex: shift.ticket.stepIdx,
+      stepType,
+      builtIngredients,
+      flaw: item.flaw
+    }, extraOpts));
+  }
+
+  function bounceStage() {
+    const wrap = document.getElementById('stage-visual-wrap');
+    wrap.classList.remove('stage-bounce');
+    void wrap.offsetWidth;
+    wrap.classList.add('stage-bounce');
+  }
+
+  function advanceCookStep(stepQuality) {
+    const t = shift.ticket;
+    const item = t.items[t.itemIdx];
+    if (stepQuality === 'good' && item.quality === 'perfect') {
+      item.quality = 'good';
+    } else if (stepQuality === 'sloppy') {
+      item.quality = 'sloppy';
+    }
+
+    t.stepIdx++;
+    if (t.stepIdx < item.dish.steps.length) {
+      initCurrentStep();
+      return;
+    }
+
+    item.done = true;
+    t.itemIdx++;
+    t.stepIdx = 0;
+    renderTicketCard();
+
+    if (t.itemIdx < t.items.length) {
+      initCurrentStep();
+    } else {
+      t.phase = 'serve';
+      initServeStep();
+    }
+  }
+
+  /* ---- QTE 1: TAP ---- */
+  function renderTapQTE() {
+    const q = shift.qte;
+    const pct = Math.round((q.count / q.needed) * 100);
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}!</div>
+        <div class="qte-sub" id="qte-tap-counter">${q.count} / ${q.needed}</div>
+      </div>
+      <div class="tap-meter"><div class="tap-meter-fill" id="qte-tap-fill" style="width:${pct}%"></div></div>
+      <button class="qte-big-pad" id="qte-tap-btn" type="button">
+        <span>${escapeHtml(q.label.toUpperCase())}!</span>
+        <small>Rapid-tap to prep</small>
+      </button>
+    `;
+    const btn = document.getElementById('qte-tap-btn');
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'tap') return;
+      SFX.unlock();
+      SFX.chop();
+      q.count++;
+      const p = Math.min(1, q.count / q.needed);
+      const item = shift.ticket.items[shift.ticket.itemIdx];
+      renderLiveStage(item, p, 'tap', []);
+      bounceStage();
+      const fillEl = document.getElementById('qte-tap-fill');
+      const cntEl = document.getElementById('qte-tap-counter');
+      if (fillEl) fillEl.style.width = `${Math.round(p * 100)}%`;
+      if (cntEl) cntEl.textContent = `${q.count} / ${q.needed}`;
+      if (q.count >= q.needed) {
+        SFX.sweetPerfect(shift.streak);
+        flashStageFeedback('NICE!', 'perfect');
+        advanceCookStep('perfect');
+      }
+    });
+  }
+
+  /* ---- QTE 2: SWEETSPOT ---- */
+  function renderSweetspotQTE() {
+    const q = shift.qte;
+    const gLeft = Math.max(0, (q.center - q.goodHalf) * 100);
+    const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+    const pLeft = Math.max(0, (q.center - q.perfectHalf) * 100);
+    const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub">Hit Green = Perfect</div>
+      </div>
+      <div class="sweet-track" id="qte-sweet-track">
+        <div class="sweet-zone-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+        <div class="sweet-zone-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+        <div class="sweet-needle" id="qte-sweet-needle" style="left:${q.pos * 100}%"></div>
+      </div>
+      <button class="qte-big-pad" id="qte-sweet-btn" type="button">
+        <span>LOCK ${escapeHtml(q.label.toUpperCase())}!</span>
+        <small>Tap anywhere when centered</small>
+      </button>
+    `;
+    const lockAction = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'sweetspot' || q.locked) return;
+      SFX.unlock();
+      q.locked = true;
+      const dist = Math.abs(q.pos - q.center);
+      const item = shift.ticket.items[shift.ticket.itemIdx];
+      SFX.sizzle();
+      if (dist <= q.perfectHalf) {
+        SFX.sweetPerfect(shift.streak);
+        renderLiveStage(item, 1, 'sweetspot', []);
+        bounceStage();
+        flashStageFeedback('PERFECT SEAR!', 'perfect');
+        advanceCookStep('perfect');
+      } else if (dist <= q.goodHalf) {
+        SFX.sweetGood();
+        renderLiveStage(item, 0.85, 'sweetspot', []);
+        bounceStage();
+        flashStageFeedback('GOOD!', 'good');
+        advanceCookStep('good');
+      } else {
+        triggerSloppyMistake('sweetspot');
+        renderLiveStage(item, 1, 'sweetspot', []);
+        advanceCookStep('sloppy');
+      }
+    };
+    document.getElementById('qte-sweet-btn').addEventListener('pointerdown', lockAction);
+    document.getElementById('qte-sweet-track').addEventListener('pointerdown', lockAction);
+  }
+
+  /* ---- QTE 3: HOLD ---- */
+  function renderHoldQTE() {
+    const q = shift.qte;
+    const gLeft = Math.max(0, (q.target - q.goodHalf) * 100);
+    const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+    const pLeft = Math.max(0, (q.target - q.perfectHalf) * 100);
+    const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub">Release inside Green!</div>
+      </div>
+      <div class="hold-track">
+        <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+        <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+        <div class="hold-fill" id="qte-hold-fill" style="width:0%"></div>
+      </div>
+      <button class="qte-big-pad qte-hold-pad" id="qte-hold-btn" type="button">
+        <span>HOLD TO ${escapeHtml(q.label.toUpperCase())}</span>
+        <small>Press &amp; hold, then let go in target</small>
+      </button>
+    `;
+
+    const btn = document.getElementById('qte-hold-btn');
+    const startHold = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'hold' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      btn.classList.add('holding');
+      SFX.pourTick(q.fill);
+    };
+    const endHold = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'hold' || !q.holding || q.resolved) return;
+      q.holding = false;
+      btn.classList.remove('holding');
+      resolveHoldQTE();
+    };
+    btn.addEventListener('pointerdown', startHold);
+    btn.addEventListener('pointerup', endHold);
+    btn.addEventListener('pointercancel', endHold);
+    btn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endHold(e);
+    });
+  }
+
+  function resolveHoldQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const dist = Math.abs(q.fill - q.target);
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    if (dist <= q.perfectHalf) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, q.target, 'hold', []);
+      bounceStage();
+      flashStageFeedback('PERFECT POUR!', 'perfect');
+      advanceCookStep('perfect');
+    } else if (dist <= q.goodHalf) {
+      SFX.sweetGood();
+      renderLiveStage(item, q.fill, 'hold', []);
+      bounceStage();
+      flashStageFeedback('GOOD POUR!', 'good');
+      advanceCookStep('good');
+    } else {
+      triggerSloppyMistake('hold');
+      renderLiveStage(item, q.fill, 'hold', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 4: BUILD (Visual NO-X Red Slash & EXTRA x2 Gold Badges) ---- */
+  function renderBuildQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const modHint = item.mod
+      ? (item.mod.kind === 'NO'
+          ? `🚫 Skip ${item.mod.item}!`
+          : `⭐ Tap ${item.mod.item} ×2!`)
+      : 'Tap each ingredient!';
+
+    const banSvg = '<svg class="ing-ban-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="#FFFFFF" stroke-width="4.6"/>' +
+      '<line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="#dc2626" stroke-width="2.6"/>' +
+      '<line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>' +
+      '</svg>';
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub">${escapeHtml(modHint)}</div>
+      </div>
+      <div class="build-grid" id="qte-build-grid">
+        ${q.pills.map((ing) => {
+          const norm = normalizeIng(ing);
+          const isBanned = q.bannedNorms.has(norm);
+          const isExtra = q.extraNorms.has(norm);
+          const needed = q.req[ing] || 0;
+          const got = q.counts[ing] || 0;
+          const remaining = Math.max(0, needed - got);
+          const isDone = !isBanned && needed > 0 && got >= needed;
+          const isWrong = q.wrongHit.has(ing);
+          const color = ING_COLORS[ing] || '#E6A21E';
+
+          let cls = 'ing-pill';
+          if (isBanned) cls += ' ing-banned';
+          if (isExtra) cls += ' ing-extra';
+          if (isDone) cls += ' done';
+          if (isWrong) cls += ' wrong-hit';
+
+          let rightBadge = '';
+          if (isBanned) {
+            rightBadge = banSvg;
+          } else if (isExtra) {
+            if (remaining === 0) {
+              rightBadge = '<span class="ing-extra-badge done">✓</span>';
+            } else {
+              rightBadge = `<span class="ing-extra-badge">×${remaining}</span>`;
+            }
+          } else if (isDone) {
+            rightBadge = '<span class="ing-count">✓</span>';
+          }
+
+          // CRITICAL: Banned buttons MUST NEVER be disabled so accidental fast-rush taps trigger Serve It Sloppy!
+          const disableAttr = (!isBanned && isDone) ? 'disabled' : '';
+
+          return `
+            <button class="${cls}" data-ing="${escapeHtml(ing)}" type="button" ${disableAttr}>
+              <span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+                <span class="ing-dot" style="background:${color}"></span>
+                <span class="ing-label-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ing)}</span>
+              </span>
+              ${rightBadge}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    zone.querySelectorAll('[data-ing]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'build') return;
+        SFX.unlock();
+        const ing = btn.getAttribute('data-ing');
+        const norm = normalizeIng(ing);
+
+        if (q.bannedNorms.has(norm)) {
+          q.wrongHit.add(ing);
+          triggerSloppyMistake('build_wrong');
+          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'build', q.stacked);
+          renderBuildQTE();
+          return;
+        }
+
+        const needed = q.req[ing] || 0;
+        if (needed > 0 && q.counts[ing] < needed) {
+          q.counts[ing]++;
+          q.doneCount++;
+          q.stacked.push(ing);
+          SFX.pop(q.doneCount);
+          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'build', q.stacked);
+          bounceStage();
+          if (q.doneCount >= q.totalNeeded) {
+            const stepQ = q.wrongHit.size > 0 ? 'sloppy' : 'perfect';
+            if (stepQ === 'perfect') {
+              SFX.sweetPerfect(shift.streak);
+              flashStageFeedback('STACKED!', 'perfect');
+            }
+            advanceCookStep(stepQ);
+          } else {
+            renderBuildQTE();
+          }
+        }
+      });
+    });
+  }
+
+  /* ---- QTE 5: CUSTOM DRINK (Ice Level + Flavor + Dynamic Displacement Pour) ---- */
+  function getDrinkEffectiveRate(q) {
+    const sel = q.selectedIce || q.targetIce;
+    if (q.mode === 'iced') {
+      if (sel === 'Extra Ice') return q.baseRate * 1.30; // ~30% faster (ice displaces room)
+      if (sel === 'No Ice') return q.baseRate * 0.75;    // ~25% slower (more room to fill)
+      return q.baseRate;
+    }
+    if (q.mode === 'whip') {
+      if (sel === 'Extra Whip') return q.baseRate * 1.15;
+      if (sel === 'No Whip') return q.baseRate * 0.85;
+      return q.baseRate;
+    }
+    return q.baseRate;
+  }
+
+  function renderDrinkQTE() {
+    const q = shift.qte;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+    const gLeft = Math.max(0, (q.target - q.goodHalf) * 100);
+    const gWidth = Math.min(100 - gLeft, q.goodHalf * 2 * 100);
+    const pLeft = Math.max(0, (q.target - q.perfectHalf) * 100);
+    const pWidth = Math.min(100 - pLeft, q.perfectHalf * 2 * 100);
+
+    const specParts = [];
+    if (q.targetIce) specParts.push(q.targetIce);
+    if (q.targetFlavor) specParts.push(q.targetFlavor.name);
+
+    const iceOptions = q.mode === 'iced' ? ICE_OPTIONS : (q.mode === 'whip' ? WHIP_OPTIONS : []);
+    const iceRowHtml = iceOptions.length > 0
+      ? `<div class="drink-row">
+          ${iceOptions.map((opt) => {
+            const sel = q.selectedIce === opt;
+            const prefix = q.mode === 'iced' ? '🧊 ' : '🍦 ';
+            return `<button type="button" class="drink-pill ice-pill ${sel ? 'selected' : ''}" data-drink-ice="${escapeHtml(opt)}">${prefix}${escapeHtml(opt)}</button>`;
+          }).join('')}
+        </div>`
+      : '';
+
+    const flavorRowHtml = `
+      <div class="drink-row">
+        ${q.flavors.map((fl) => {
+          const sel = q.selectedFlavor && q.selectedFlavor.name === fl.name;
+          return `
+            <button type="button" class="drink-pill ${sel ? 'selected' : ''}" data-drink-flavor="${escapeHtml(fl.name)}">
+              <span class="drink-swatch" style="background:${fl.color}"></span>
+              <span>${escapeHtml(fl.name)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const fillColor = q.selectedFlavor ? q.selectedFlavor.color : '#38BDF8';
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#7DD3FC;">Order: ${escapeHtml(specParts.join(' · '))}</div>
+      </div>
+      <div class="drink-panel">
+        ${iceRowHtml}
+        ${flavorRowHtml}
+        <div class="hold-track">
+          <div class="hold-band-good" style="left:${gLeft}%;width:${gWidth}%"></div>
+          <div class="hold-band-perfect" style="left:${pLeft}%;width:${pWidth}%"></div>
+          <div class="hold-fill" id="qte-drink-fill" style="width:${Math.min(100, q.fill * 100).toFixed(1)}%;background:${fillColor}"></div>
+        </div>
+        <button class="qte-big-pad qte-drink-pad" id="qte-drink-btn" type="button">
+          <span>HOLD TO POUR</span>
+          <small>${q.mode === 'hot' ? 'Pick roast, then hold &amp; release in green' : 'Pick ice &amp; flavor, then hold &amp; release in green'}</small>
+        </button>
+      </div>
+    `;
+
+    const syncLiveDrink = () => {
+      renderLiveStage(item, Math.max(0.08, q.fill), 'drink', [], {
+        drinkColor: q.selectedFlavor ? q.selectedFlavor.color : (q.targetFlavor ? q.targetFlavor.color : null),
+        drinkFoam: q.selectedFlavor ? q.selectedFlavor.foam : (q.targetFlavor ? q.targetFlavor.foam : null),
+        drinkIce: q.selectedIce || 'No Ice'
+      });
+    };
+
+    zone.querySelectorAll('[data-drink-ice]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+        SFX.unlock();
+        q.selectedIce = btn.getAttribute('data-drink-ice');
+        if (q.mode === 'iced') SFX.iceClink(); else SFX.pop(2);
+        syncLiveDrink();
+        bounceStage();
+        renderDrinkQTE();
+      });
+    });
+
+    zone.querySelectorAll('[data-drink-flavor]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+        SFX.unlock();
+        const name = btn.getAttribute('data-drink-flavor');
+        q.selectedFlavor = q.flavors.find((f) => f.name === name) || q.flavors[0];
+        SFX.pop(4);
+        syncLiveDrink();
+        bounceStage();
+        renderDrinkQTE();
+      });
+    });
+
+    const pourBtn = document.getElementById('qte-drink-btn');
+    const startPour = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'drink' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      pourBtn.classList.add('holding');
+      SFX.pourTick(q.fill);
+    };
+    const endPour = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'drink' || !q.holding || q.resolved) return;
+      q.holding = false;
+      pourBtn.classList.remove('holding');
+      resolveDrinkQTE();
+    };
+    pourBtn.addEventListener('pointerdown', startPour);
+    pourBtn.addEventListener('pointerup', endPour);
+    pourBtn.addEventListener('pointercancel', endPour);
+    pourBtn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endPour(e);
+    });
+  }
+
+  function resolveDrinkQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+
+    const liveOpts = {
+      drinkColor: q.selectedFlavor ? q.selectedFlavor.color : (q.targetFlavor ? q.targetFlavor.color : null),
+      drinkFoam: q.selectedFlavor ? q.selectedFlavor.foam : (q.targetFlavor ? q.targetFlavor.foam : null),
+      drinkIce: q.selectedIce || 'No Ice'
+    };
+
+    // Evaluate Ice/Whip mismatch
+    if (q.mode !== 'hot' && q.selectedIce !== q.targetIce) {
+      let flawKey = q.mode === 'whip' ? 'drink_wrong_whip' : 'drink_wrong_ice';
+      if (q.mode === 'iced') {
+        const selRank = ICE_OPTIONS.indexOf(q.selectedIce);
+        const tgtRank = ICE_OPTIONS.indexOf(q.targetIce);
+        if (selRank > tgtRank) flawKey = 'drink_too_much_ice';
+      }
+      triggerSloppyMistake(flawKey);
+      renderLiveStage(item, Math.max(0.15, q.fill), 'drink', [], liveOpts);
+      advanceCookStep('sloppy');
+      return;
+    }
+
+    // Evaluate Flavor mismatch
+    if (!q.selectedFlavor || !q.targetFlavor || q.selectedFlavor.name !== q.targetFlavor.name) {
+      triggerSloppyMistake('drink_wrong_syrup');
+      renderLiveStage(item, Math.max(0.15, q.fill), 'drink', [], liveOpts);
+      advanceCookStep('sloppy');
+      return;
+    }
+
+    // Evaluate Pour accuracy
+    const dist = Math.abs(q.fill - q.target);
+    if (dist <= q.perfectHalf) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, q.target, 'drink', [], liveOpts);
+      bounceStage();
+      flashStageFeedback('PERFECT POUR!', 'perfect');
+      advanceCookStep('perfect');
+    } else if (dist <= q.goodHalf) {
+      SFX.sweetGood();
+      renderLiveStage(item, q.fill, 'drink', [], liveOpts);
+      bounceStage();
+      flashStageFeedback('GOOD POUR!', 'good');
+      advanceCookStep('good');
+    } else {
+      const flawKey = q.fill > q.target ? 'drink_overflow' : 'drink_underfill';
+      triggerSloppyMistake(flawKey);
+      renderLiveStage(item, q.fill, 'drink', [], liveOpts);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 6: 5-BAND DONENESS / TEMP GAUGE (Rare -> Well Done) ---- */
+  function renderTempQTE() {
+    const q = shift.qte;
+    const targetRange = q.ranges[q.targetIdx];
+    const targetName = TEMP_BANDS[q.targetIdx].name;
+
+    const bandsHtml = q.ranges.map((rng) => {
+      const isTarget = rng.idx === q.targetIdx;
+      return `
+        <div class="temp-band band-${rng.idx} ${isTarget ? 'is-target' : ''}" style="width:${(rng.width * 100).toFixed(2)}%">
+          <span>${escapeHtml(TEMP_BANDS[rng.idx].short)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="qte-prompt-row">
+        <div class="qte-instruction">${escapeHtml(q.label)}</div>
+        <div class="qte-sub" style="color:#FCA5A5;">Target: ${escapeHtml(targetName)}</div>
+      </div>
+      <div class="temp-gauge-wrap">
+        <div class="temp-target-pointer" style="left:${(targetRange.mid * 100).toFixed(2)}%">▼ ${escapeHtml(targetName)}</div>
+        <div class="temp-track">
+          ${bandsHtml}
+          <div class="temp-needle" id="qte-temp-needle" style="left:${(q.pos * 100).toFixed(2)}%"></div>
+        </div>
+      </div>
+      <button class="qte-big-pad qte-temp-pad" id="qte-temp-btn" type="button">
+        <span>🔥 HOLD TO SEAR</span>
+        <small>Release inside ${escapeHtml(targetName)} (adjacent = Good)</small>
+      </button>
+    `;
+
+    const btn = document.getElementById('qte-temp-btn');
+    const startSear = (e) => {
+      e.preventDefault();
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'temp' || q.resolved) return;
+      SFX.unlock();
+      q.holding = true;
+      btn.classList.add('holding');
+      SFX.sizzleRamp(q.pos);
+    };
+    const endSear = (e) => {
+      if (e) e.preventDefault();
+      if (!shift || !shift.qte || shift.qte.type !== 'temp' || !q.holding || q.resolved) return;
+      q.holding = false;
+      btn.classList.remove('holding');
+      resolveTempQTE();
+    };
+    btn.addEventListener('pointerdown', startSear);
+    btn.addEventListener('pointerup', endSear);
+    btn.addEventListener('pointercancel', endSear);
+    btn.addEventListener('pointerleave', (e) => {
+      if (q.holding && e.buttons === 0) endSear(e);
+    });
+  }
+
+  function resolveTempQTE() {
+    const q = shift.qte;
+    if (!q || q.resolved) return;
+    q.resolved = true;
+    const item = shift.ticket.items[shift.ticket.itemIdx];
+
+    let hitIdx = 4;
+    for (const rng of q.ranges) {
+      if (q.pos >= rng.start && q.pos <= rng.end) {
+        hitIdx = rng.idx;
+        break;
+      }
+    }
+
+    const diff = Math.abs(hitIdx - q.targetIdx);
+    SFX.sizzle();
+    if (diff === 0) {
+      SFX.sweetPerfect(shift.streak);
+      renderLiveStage(item, 1, 'temp', []);
+      bounceStage();
+      flashStageFeedback(`PERFECT ${TEMP_BANDS[q.targetIdx].name.toUpperCase()}!`, 'perfect');
+      advanceCookStep('perfect');
+    } else if (diff === 1) {
+      SFX.sweetGood();
+      renderLiveStage(item, 0.85, 'temp', []);
+      bounceStage();
+      flashStageFeedback(`GOOD (${TEMP_BANDS[hitIdx].name})!`, 'good');
+      advanceCookStep('good');
+    } else {
+      const flawKey = hitIdx < q.targetIdx ? 'temp_under' : 'temp_over';
+      triggerSloppyMistake(flawKey);
+      renderLiveStage(item, 1, 'temp', []);
+      advanceCookStep('sloppy');
+    }
+  }
+
+  /* ---- QTE 7: SERVE (Swipe Up OR Tap DING! SERVE) ---- */
+  function initServeStep() {
+    const t = shift.ticket;
+    shift.qte = { type: 'serve', served: false };
+    document.getElementById('stage-dish-name').textContent = 'Order Up! Ready to Pass';
+    document.getElementById('stage-step-pill').textContent = `${t.items.length} item${t.items.length > 1 ? 's' : ''}`;
+
+    const traySize = t.items.length === 1 ? 108 : t.items.length === 2 ? 90 : 74;
+    const wrap = document.getElementById('stage-visual-wrap');
+    wrap.innerHTML = `<div class="stage-tray-row">${t.items.map((it) => renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, flaw: it.flaw })).join('')}</div>`;
+    bounceStage();
+
+    const zone = document.getElementById('shift-qte-zone');
+    zone.innerHTML = `
+      <div class="serve-tray-box" id="serve-swipe-area">
+        <div class="swipe-hint">▲ Swipe Up OR Tap Bell to Serve ▲</div>
+        <button class="qte-big-pad qte-serve-pad" id="qte-serve-btn" type="button">
+          <span>🔔 DING! SERVE</span>
+          <small>Slide tray up or tap to ring bell</small>
+        </button>
+      </div>
+    `;
+
+    const btn = document.getElementById('qte-serve-btn');
+    const swipeArea = document.getElementById('serve-swipe-area');
+    let startY = null;
+    let swiped = false;
+
+    const fireServe = () => {
+      if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.served) return;
+      shift.qte.served = true;
+      SFX.unlock();
+      completeTicketServe();
+    };
+
+    swipeArea.addEventListener('pointerdown', (e) => {
+      startY = e.clientY;
+      swiped = false;
+    });
+    swipeArea.addEventListener('pointermove', (e) => {
+      if (startY === null || swiped) return;
+      const dy = startY - e.clientY;
+      if (dy > 10) {
+        btn.style.transform = `translateY(${-Math.min(28, dy * 0.45)}px)`;
+      }
+      if (dy >= 46) {
+        swiped = true;
+        btn.style.transform = 'translateY(-36px)';
+        fireServe();
+      }
+    });
+    swipeArea.addEventListener('pointerup', () => {
+      startY = null;
+      if (!swiped) btn.style.transform = '';
+    });
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!swiped) fireServe();
+    });
+  }
+
+  function completeTicketServe() {
+    const t = shift.ticket;
+    const slot = shift.slot;
+    const evt = shift.evt;
+    SFX.bell();
+
+    const anySloppy = t.items.some((it) => it.quality === 'sloppy') || t.mistakes > 0;
+    const allPerfect = !anySloppy && t.items.every((it) => it.quality === 'perfect');
+    const quality = anySloppy ? 'sloppy' : (allPerfect ? 'perfect' : 'good');
+
+    const ratio = Math.max(0, Math.min(1, t.patience / t.maxPatience));
+    const pt = getPatienceTier(ratio);
+
+    if (quality === 'sloppy') {
+      shift.streak = 0;
+    } else {
+      shift.streak++;
+      if (shift.streak > shift.bestStreak) shift.bestStreak = shift.streak;
+    }
+
+    // Payout math: Sloppy ALWAYS pays 100% base price
+    let baseTotal = 0;
+    let specialExtra = 0;
+    for (const it of t.items) {
+      let price = getDishPrice(it.dish, slot);
+      if ((it.dish.type === 'main' || it.dish.type === 'secret') && evt.baseBonus > 0) {
+        price = Math.round(price * (1 + evt.baseBonus));
+      }
+      baseTotal += price;
+      if (it.isSpecial && quality !== 'sloppy') {
+        specialExtra += Math.round(price * 0.35);
+      }
+      if (!shift.servedDishIds.includes(it.dish.id)) {
+        shift.servedDishIds.push(it.dish.id);
+      }
+    }
+    if (t.items.length >= 2 && evt.id === 'office_catering') {
+      baseTotal = Math.round(baseTotal * 1.2);
+    }
+
+    let tipTotal = 0;
+    let secretExtra = 0;
+    if (quality !== 'sloppy') {
+      const qualFactor = quality === 'perfect' ? 0.34 : 0.22;
+      const archTip = t.isCritic ? 1.5 : (t.archetype ? t.archetype.tipMult : 1.0);
+      const streakMult = 1 + Math.min(1.0, shift.streak * 0.10 + (slot.helpers.expediter && shift.streak > 0 ? 0.15 : 0));
+      const eventTipBonus = (pt.name === 'BLAZING' || evt.id === 'date_night') ? (1 + (evt.blazingTipBonus || 0)) : 1.0;
+      tipTotal = Math.round(baseTotal * qualFactor * pt.mult * archTip * streakMult * eventTipBonus);
+
+      // +50% Hooked 'Em Up Secret Order Tip Bonus
+      if (t.isSecret) {
+        secretExtra = Math.max(Math.round(baseTotal * 0.50), Math.round(tipTotal * 0.50));
+      }
+    }
+
+    // Secret Menu permanent discovery on Good or Perfect serve
+    let discoveredSecretNow = null;
+    if (t.isSecret && t.secretDish && quality !== 'sloppy') {
+      slot.stats.secretsServed = (slot.stats.secretsServed || 0) + 1;
+      if (!slot.secretMenuFound.includes(t.secretDish.id)) {
+        slot.secretMenuFound.push(t.secretDish.id);
+        shift.newSecretsDiscovered.push(t.secretDish);
+        discoveredSecretNow = t.secretDish;
+        saveState();
+        SFX.secretChime();
+      }
+    }
+
+    // Critic & Customer Quotes (with targeted Temp/Drink/Mod roasts on Sloppy)
+    let quote = '';
+    if (t.isCritic) {
+      const passed = quality !== 'sloppy';
+      quote = passed ? t.critic.pass : t.critic.fail;
+      if (passed) {
+        tipTotal += Math.round(baseTotal * 0.8);
+      }
+      shift.criticResult = {
+        passed,
+        critic: t.critic,
+        quote,
+        targetTier: shift.criticInfo.nextTier
+      };
+    } else if (quality === 'sloppy') {
+      const firstKey = t.flawKeys[0];
+      if (firstKey && SPECIFIC_ROASTS[firstKey]) {
+        quote = pickRandom(SPECIFIC_ROASTS[firstKey]);
+      } else {
+        quote = pickRandom(t.archetype.sloppy);
+      }
+    } else {
+      quote = pickRandom(t.archetype[quality]);
+    }
+
+    shift.ticketsServed++;
+    shift.dishesServed += t.items.length;
+    if (quality === 'perfect') shift.perfects++;
+    else if (quality === 'good') shift.goods++;
+    else shift.sloppies++;
+
+    shift.baseCash += baseTotal;
+    shift.tipCash += tipTotal;
+    shift.specialBonusCash += specialExtra;
+    shift.secretBonusCash += secretExtra;
+
+    if (quality !== 'sloppy') {
+      SFX.cash(shift.streak);
+    } else {
+      SFX.sloppy();
+    }
+    updateShiftHud();
+
+    // Reaction Banner
+    shift.reacting = true;
+    const banner = document.getElementById('shift-reaction-banner');
+    const card = document.getElementById('shift-reaction-card');
+    card.className = `reaction-card ${quality}`;
+
+    const badgeText = t.isCritic
+      ? (quality === 'sloppy' ? 'CRITIC UNIMPRESSED!' : '★ CRITIC PASSED! ★')
+      : (quality === 'perfect' ? 'PERFECT SERVE!' : quality === 'good' ? 'GOOD SERVE!' : `SLOPPY (${t.flaws[0] || 'Messy'})`);
+
+    document.getElementById('react-badge').textContent = badgeText;
+    document.getElementById('react-avatar').innerHTML = renderCustomerPortrait(t.appearance, quality);
+
+    const secretPill = document.getElementById('react-secret-pill');
+    if (discoveredSecretNow) {
+      secretPill.textContent = `🔮 SECRET DISCOVERED: ${discoveredSecretNow.name}!`;
+      secretPill.style.display = 'inline-block';
+    } else if (t.isSecret && quality !== 'sloppy') {
+      secretPill.textContent = '🔮 HOOKED \'EM UP! +50% TIP BONUS';
+      secretPill.style.display = 'inline-block';
+    } else {
+      secretPill.style.display = 'none';
+    }
+
+    document.getElementById('react-quote').textContent = `“${quote}”`;
+    const totalTicketCash = baseTotal + tipTotal + specialExtra + secretExtra;
+    document.getElementById('react-payout').innerHTML = `
+      <span style="color:#15803D;">+$${totalTicketCash}</span>
+      <span style="color:#685A50;">(Base $${baseTotal}${tipTotal ? ` + Tip $${tipTotal}` : ''}${specialExtra ? ` + ★$${specialExtra}` : ''}${secretExtra ? ` + 🔮$${secretExtra}` : ''})</span>
+    `;
+    document.getElementById('react-next-btn').textContent = shift.lastTicketMode ? 'Close Register & View Receipt →' : 'Next Ticket →';
+    banner.classList.add('active');
+
+    clearTimeout(shift.autoNextTimer);
+    if (!t.isCritic && !discoveredSecretNow) {
+      shift.autoNextTimer = setTimeout(() => {
+        if (shift && shift.reacting) proceedAfterReaction();
+      }, 1700);
+    }
+  }
+
+  function proceedAfterReaction() {
+    if (!shift || !shift.reacting) return;
+    clearTimeout(shift.autoNextTimer);
+    shift.reacting = false;
+    document.getElementById('shift-reaction-banner').classList.remove('active');
+
+    if (shift.lastTicketMode) {
+      finishShift();
+    } else {
+      spawnNextTicket();
+    }
+  }
+
+  function shiftLoop(ts) {
+    if (!shift) return;
+    const rawDt = (ts - shift.lastTs) / 1000;
+    shift.lastTs = ts;
+    const dt = Math.min(0.08, Math.max(0, rawDt));
+
+    if (!shift.paused && !shift.reacting) {
+      // 1. Shift Clock
+      if (!shift.lastTicketMode) {
+        shift.timeLeft -= dt;
+        if (shift.timeLeft <= 0) {
+          shift.timeLeft = 0;
+          shift.lastTicketMode = true;
+          showToast('⏰ 0:00 — Finish this Last Ticket!');
+        }
+      }
+
+      // 2. Customer Patience (never rage-quits)
+      if (shift.ticket && shift.ticket.patience > 0) {
+        shift.ticket.patience = Math.max(0, shift.ticket.patience - dt);
+      }
+
+      // 3. Active QTE animations
+      const q = shift.qte;
+      if (q && q.type === 'sweetspot' && !q.locked) {
+        q.pos += q.dir * q.speed * dt;
+        if (q.pos >= 1) {
+          q.pos = 1;
+          q.dir = -1;
+        } else if (q.pos <= 0) {
+          q.pos = 0;
+          q.dir = 1;
+        }
+        const needle = document.getElementById('qte-sweet-needle');
+        if (needle) needle.style.left = `${(q.pos * 100).toFixed(2)}%`;
+      } else if (q && q.type === 'hold' && q.holding && !q.resolved) {
+        q.fill += q.rate * dt;
+        const fillEl = document.getElementById('qte-hold-fill');
+        if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+        if (ts - q.lastPourSound > 130) {
+          q.lastPourSound = ts;
+          SFX.pourTick(Math.min(1, q.fill));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.fill), 'hold', []);
+        }
+        if (q.fill >= 1.0) {
+          q.fill = 1.0;
+          q.holding = false;
+          resolveHoldQTE();
+        }
+      } else if (q && q.type === 'drink' && q.holding && !q.resolved) {
+        const effRate = getDrinkEffectiveRate(q);
+        q.fill += effRate * dt;
+        const fillEl = document.getElementById('qte-drink-fill');
+        if (fillEl) fillEl.style.width = `${Math.min(100, q.fill * 100).toFixed(1)}%`;
+        if (ts - q.lastPourSound > 125) {
+          q.lastPourSound = ts;
+          SFX.pourTick(Math.min(1, q.fill));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.fill), 'drink', [], {
+            drinkColor: q.selectedFlavor ? q.selectedFlavor.color : (q.targetFlavor ? q.targetFlavor.color : null),
+            drinkFoam: q.selectedFlavor ? q.selectedFlavor.foam : (q.targetFlavor ? q.targetFlavor.foam : null),
+            drinkIce: q.selectedIce || 'No Ice'
+          });
+        }
+        if (q.fill >= 1.0) {
+          q.fill = 1.0;
+          q.holding = false;
+          resolveDrinkQTE();
+        }
+      } else if (q && q.type === 'temp' && q.holding && !q.resolved) {
+        q.pos += q.rate * dt;
+        const needle = document.getElementById('qte-temp-needle');
+        if (needle) needle.style.left = `${Math.min(100, q.pos * 100).toFixed(2)}%`;
+        if (ts - q.lastSearSound > 125) {
+          q.lastSearSound = ts;
+          SFX.sizzleRamp(Math.min(1, q.pos));
+          const item = shift.ticket.items[shift.ticket.itemIdx];
+          renderLiveStage(item, Math.min(1, q.pos), 'temp', []);
+        }
+        if (q.pos >= 1.0) {
+          q.pos = 1.0;
+          q.holding = false;
+          resolveTempQTE();
+        }
+      }
+
+      updateShiftHud();
+    }
+
+    shift.rafId = requestAnimationFrame(shiftLoop);
+  }
+
+  function stopShiftEngine() {
+    SFX.stopAll();
+    if (shift) {
+      if (shift.rafId) cancelAnimationFrame(shift.rafId);
+      clearTimeout(shift.autoNextTimer);
+    }
+  }
+
+  function computeShiftStarGain(s) {
+    const tierCap = TIER_STAR_CAPS[s.slot.tier] || 0.08;
+    if (s.ticketsServed === 0) return 0;
+
+    const perfectRatio = s.perfects / s.ticketsServed;
+    const cleanRatio = (s.perfects + s.goods) / s.ticketsServed;
+    const sloppyRatio = s.sloppies / s.ticketsServed;
+
+    // Sloppy shifts earn minimal/zero gain or a slight dip
+    if (sloppyRatio >= 0.5) {
+      const dip = -Math.min(0.05, Math.round((sloppyRatio - 0.35) * 0.08 * 100) / 100);
+      return dip;
+    }
+
+    const volumeFactor = Math.min(1, s.ticketsServed / 4);
+    const streakBoost = 1 + Math.min(0.28, s.bestStreak * 0.035);
+    const qualityScore = (perfectRatio * 0.78 + cleanRatio * 0.22) * streakBoost * (s.evt.starMult || 1.0) - sloppyRatio * 0.65;
+    const clampedFactor = Math.max(0, Math.min(1, qualityScore)) * volumeFactor;
+
+    let gain = tierCap * clampedFactor;
+    if (s.criticResult && s.criticResult.passed) {
+      gain = Math.min(tierCap, gain + 0.02);
+    }
+    return Math.round(gain * 100) / 100;
+  }
+
+  function finishShift() {
+    if (!shift) return;
+    stopShiftEngine();
+
+    const s = shift;
+    const slot = s.slot;
+    const cuisine = s.cuisine;
+    const totalEarned = Math.round(s.baseCash + s.tipCash + s.specialBonusCash + s.secretBonusCash);
+    const oldStars = slot.starRating;
+    const shiftStarGain = computeShiftStarGain(s);
+    const newStars = Math.min(5.0, Math.max(1.0, Math.round((oldStars + shiftStarGain) * 100) / 100));
+
+    slot.cash += totalEarned;
+    slot.starRating = newStars;
+    slot.day += 1;
+    slot.todayEventId = rollNextEvent(slot.todayEventId);
+    slot.stats.dishesServed += s.dishesServed;
+    slot.stats.ticketsServed += s.ticketsServed;
+    slot.stats.perfects += s.perfects;
+    slot.stats.goods += s.goods;
+    slot.stats.sloppies += s.sloppies;
+    slot.stats.totalEarned += totalEarned;
+    if (totalEarned > slot.stats.bestShiftCash) slot.stats.bestShiftCash = totalEarned;
+    if (s.bestStreak > slot.stats.bestStreak) slot.stats.bestStreak = s.bestStreak;
+
+    if (s.criticResult && s.criticResult.passed) {
+      slot.stats.criticsPassed++;
+      if (s.criticResult.targetTier <= 5) {
+        slot.criticPassedTier = Math.max(slot.criticPassedTier, s.criticResult.targetTier);
+      } else {
+        slot.goldenSeal = true;
+      }
+      SFX.upgrade();
+    }
+
+    saveState();
+
+    // Compact 1:1 Dish Highlights Strip in Shift Summary
+    const highlightIds = s.servedDishIds.slice(0, 4);
+    const dishesStripHtml = highlightIds.length > 0
+      ? `<div class="receipt-dishes-strip">${highlightIds.map((id) => renderDishVisual(id, { mode: 'finished', size: 54 })).join('')}</div>`
+      : '';
+
+    let criticBox = '';
+    if (s.criticResult) {
+      const cr = s.criticResult;
+      criticBox = `
+        <div class="critic-review-box">
+          <div style="font-weight:900;font-size:0.86rem;color:#78350F;margin-bottom:4px;">
+            ${cr.passed ? '🏆 CRITIC REVIEW PASSED!' : '📝 CRITIC REVIEW: TRY AGAIN NEXT SHIFT'}
+          </div>
+          <div style="font-size:0.8rem;color:#4B320A;margin-bottom:5px;">
+            <strong>${escapeHtml(cr.critic.name)}:</strong> “${escapeHtml(cr.quote)}”
+          </div>
+          ${cr.passed
+            ? `<div style="font-size:0.76rem;font-weight:800;color:#15803D;">${cr.targetTier <= 5 ? `✓ Critic approved for Tier ${cr.targetTier}! Check Kitchen tab milestones.` : '👑 Golden Buttercup Seal earned!'}</div>`
+            : `<div style="font-size:0.74rem;color:#685A50;">No harsh penalty — ${escapeHtml(cr.critic.name)} will return tomorrow!</div>`
+          }
+        </div>
+      `;
+    }
+
+    let secretBox = '';
+    if (s.newSecretsDiscovered.length > 0) {
+      const names = s.newSecretsDiscovered.map((sd) => sd.name).join(', ');
+      secretBox = `<div class="secret-summary-box">🔮 New Secret Menu Unlocked: ${escapeHtml(names)}! View in Menu tab.</div>`;
+    }
+
+    const starDiff = Math.round((newStars - oldStars) * 100) / 100;
+    const starDiffStr = starDiff >= 0 ? `+${starDiff.toFixed(2)}` : starDiff.toFixed(2);
+    const tierCap = TIER_STAR_CAPS[slot.tier] || 0.08;
+
+    document.getElementById('receipt-content').innerHTML = `
+      <div class="receipt-header">
+        <div class="receipt-title">🧾 Shift Receipt</div>
+        <div class="muted">${escapeHtml(cuisine.venues[slot.tier - 1])} · Day ${slot.day - 1} · ${escapeHtml(s.evt.name)}</div>
+      </div>
+      ${dishesStripHtml}
+      <div class="receipt-line"><span>Orders Served</span><strong>${s.ticketsServed} (${s.dishesServed} dishes)</strong></div>
+      <div class="receipt-line"><span>Perfect / Good / Sloppy</span><strong>${s.perfects} / ${s.goods} / ${s.sloppies}</strong></div>
+      <div class="receipt-line"><span>Best Shift Streak</span><strong>🔥 ${s.bestStreak}</strong></div>
+      <div class="receipt-line"><span>Base Food Sales</span><strong>$${s.baseCash}</strong></div>
+      <div class="receipt-line"><span>Tips Earned</span><strong>$${s.tipCash}</strong></div>
+      ${s.specialBonusCash > 0 ? `<div class="receipt-line"><span>Daily Special Bonus</span><strong>$${s.specialBonusCash}</strong></div>` : ''}
+      ${s.secretBonusCash > 0 ? `<div class="receipt-line"><span>🔮 Secret Hook-Up Bonus</span><strong>$${s.secretBonusCash}</strong></div>` : ''}
+      <div class="receipt-line"><span>Star Rating (Cap +${tierCap.toFixed(2)})</span><strong>★ ${oldStars.toFixed(2)} → ★ ${newStars.toFixed(2)} (${starDiffStr})</strong></div>
+      <div class="receipt-line total"><span>SHIFT TOTAL</span><span>+$${totalEarned}</span></div>
+      ${secretBox}
+      ${criticBox}
+      <button class="btn btn-primary btn-block" id="receipt-close-btn" style="margin-top:14px;">
+        Back to Kitchen →
+      </button>
+    `;
+
+    shift = null;
+    document.getElementById('modal-receipt').classList.add('active');
+    document.getElementById('receipt-close-btn').addEventListener('click', () => {
+      SFX.uiClick();
+      document.getElementById('modal-receipt').classList.remove('active');
+      renderKitchenHub();
+      showScreen('screen-kitchen');
+    });
+  }
+
+  /* =====================================================================
+     9. EVENT DELEGATION & ACTIONS
+     ===================================================================== */
+  function openConfirm(title, body, onOk) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-body').textContent = body;
+    confirmCallback = onOk;
+    document.getElementById('modal-confirm').classList.add('active');
+  }
+
+  document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+    SFX.uiClick();
+    confirmCallback = null;
+    document.getElementById('modal-confirm').classList.remove('active');
+  });
+
+  document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+    SFX.uiClick();
+    document.getElementById('modal-confirm').classList.remove('active');
+    const cb = confirmCallback;
+    confirmCallback = null;
+    if (cb) cb();
+  });
+
+  ['hub-mute-btn', 'kitchen-mute-btn', 'shift-mute-btn'].forEach((id) => {
+    document.getElementById(id).addEventListener('click', () => {
+      state.muted = !state.muted;
+      saveState();
+      syncMuteButtons();
+      if (!state.muted) {
+        SFX.unlock();
+        SFX.uiClick();
+      }
+      if (document.getElementById('screen-kitchen').classList.contains('active') && currentTab === 'trophies') {
+        renderKitchenHub();
+      }
+    });
+  });
+
+  document.getElementById('cuisine-slot-grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-select-cuisine]');
+    if (!btn) return;
+    openCuisineSlot(btn.getAttribute('data-select-cuisine'));
+  });
+
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      SFX.unlock();
+      SFX.uiClick();
+      currentTab = btn.dataset.tab;
+      renderKitchenHub();
+    });
+  });
+
+  document.getElementById('kitchen-tab-content').addEventListener('click', (e) => {
+    const slot = getActiveSlot();
+    if (!slot) return;
+    const cuisineId = state.activeCuisine;
+    const cuisine = CUISINE_MAP[cuisineId];
+
+    // Pick Daily Special
+    const specBtn = e.target.closest('[data-pick-special]');
+    if (specBtn) {
+      SFX.unlock();
+      SFX.uiClick();
+      slot.dailySpecialId = specBtn.getAttribute('data-pick-special');
+      saveState();
+      renderKitchenHub();
+      showToast(`⭐ Daily Special: ${DISH_MAP[slot.dailySpecialId].name}`);
+      return;
+    }
+
+    // Start Shift
+    if (e.target.closest('#start-shift-btn')) {
+      startShift();
+      return;
+    }
+
+    // Unlock Dish
+    const unlockBtn = e.target.closest('[data-unlock-dish]');
+    if (unlockBtn) {
+      const dish = DISH_MAP[unlockBtn.getAttribute('data-unlock-dish')];
+      if (!dish || slot.unlockedDishes.includes(dish.id) || slot.tier < getDishUnlockTier(dish) || slot.cash < dish.unlockCost) return;
+      SFX.unlock();
+      SFX.upgrade();
+      slot.cash -= dish.unlockCost;
+      slot.unlockedDishes.push(dish.id);
+      saveState();
+      renderKitchenHub();
+      showToast(`🍽️ Added ${dish.name} to the menu!`);
+      return;
+    }
+
+    // Upgrade Venue Tier
+    if (e.target.closest('#upgrade-venue-btn')) {
+      if (!canUpgradeVenue(slot)) return;
+      const nextTier = slot.tier + 1;
+      const req = TIER_REQUIREMENTS[nextTier];
+      SFX.unlock();
+      SFX.upgrade();
+      slot.cash -= req.cost;
+      slot.tier = nextTier;
+      saveState();
+      renderKitchenHub();
+      showToast(`🎉 Welcome to ${cuisine.venues[nextTier - 1]} (Tier ${nextTier})!`);
+      return;
+    }
+
+    // Buy Gear (Lv 1-10)
+    const gearBtn = e.target.closest('[data-buy-gear]');
+    if (gearBtn) {
+      const gId = gearBtn.getAttribute('data-buy-gear');
+      const def = GEAR_DEFS.find((g) => g.id === gId);
+      if (!def) return;
+      const lv = slot.gear[gId];
+      if (lv >= MAX_UPGRADE_LEVEL) return;
+      const cost = def.costs[lv - 1];
+      if (slot.cash < cost) return;
+      SFX.unlock();
+      SFX.upgrade();
+      slot.cash -= cost;
+      slot.gear[gId] = lv + 1;
+      saveState();
+      renderKitchenHub();
+      showToast(`🛠️ ${def.name} upgraded to Lv ${lv + 1}!`);
+      return;
+    }
+
+    // Buy Ingredient Quality (Lv 1-10)
+    if (e.target.closest('#buy-quality-btn')) {
+      if (slot.ingredientQuality >= MAX_UPGRADE_LEVEL) return;
+      const cost = INGREDIENT_QUALITY_COSTS[slot.ingredientQuality - 1];
+      if (slot.cash < cost) return;
+      SFX.unlock();
+      SFX.upgrade();
+      slot.cash -= cost;
+      slot.ingredientQuality++;
+      saveState();
+      renderKitchenHub();
+      showToast(`🥩 Ingredient Quality Lv ${slot.ingredientQuality}! Prices boosted!`);
+      return;
+    }
+
+    // Hire Helper
+    const helperBtn = e.target.closest('[data-buy-helper]');
+    if (helperBtn) {
+      const hId = helperBtn.getAttribute('data-buy-helper');
+      const def = HELPER_DEFS.find((h) => h.id === hId);
+      if (!def || slot.helpers[hId] || slot.tier < def.tierReq || slot.cash < def.cost) return;
+      SFX.unlock();
+      SFX.upgrade();
+      slot.cash -= def.cost;
+      slot.helpers[hId] = true;
+      saveState();
+      renderKitchenHub();
+      showToast(`🤝 Hired ${def.name}!`);
+      return;
+    }
+
+    // Trophies tab: Mute toggle
+    if (e.target.closest('#trophies-mute-btn')) {
+      state.muted = !state.muted;
+      saveState();
+      syncMuteButtons();
+      renderKitchenHub();
+      return;
+    }
+
+    // Switch Cuisine -> Title Hub
+    if (e.target.closest('#switch-cuisine-btn')) {
+      SFX.uiClick();
+      state.activeCuisine = null;
+      saveState();
+      renderTitleHub();
+      showScreen('screen-hub');
+      return;
+    }
+
+    // Reset Current Cuisine Slot
+    if (e.target.closest('#reset-cuisine-btn')) {
+      SFX.uiClick();
+      openConfirm(
+        `Reset ${cuisine.name}?`,
+        `This clears all Day, Cash, Tier, Stars, Menu, Secret Discoveries & Upgrades for ${cuisine.name} only. Your other cuisine slots stay untouched.`,
+        () => {
+          state.slots[cuisineId] = createFreshSlot(cuisineId);
+          state.slots[cuisineId].started = true;
+          saveState();
+          currentTab = 'service';
+          renderKitchenHub();
+          showToast(`Fresh start for ${cuisine.name}!`);
+        }
+      );
+    }
+  });
+
+  // Shift Controls
+  document.getElementById('react-next-btn').addEventListener('click', () => {
+    SFX.uiClick();
+    proceedAfterReaction();
+  });
+
+  document.getElementById('shift-pause-btn').addEventListener('click', () => {
+    if (!shift) return;
+    SFX.uiClick();
+    shift.paused = true;
+    if (shift.qte && (shift.qte.type === 'hold' || shift.qte.type === 'drink' || shift.qte.type === 'temp')) {
+      shift.qte.holding = false;
+    }
+    document.getElementById('modal-pause').classList.add('active');
+  });
+
+  document.getElementById('pause-resume-btn').addEventListener('click', () => {
+    if (!shift) return;
+    SFX.uiClick();
+    shift.paused = false;
+    shift.lastTs = performance.now();
+    document.getElementById('modal-pause').classList.remove('active');
+  });
+
+  document.getElementById('pause-end-btn').addEventListener('click', () => {
+    if (!shift) return;
+    SFX.uiClick();
+    document.getElementById('modal-pause').classList.remove('active');
+    finishShift();
+  });
+
+  // Safe visibility handling so holds never get stuck if user switches apps
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && shift && shift.qte && (shift.qte.type === 'hold' || shift.qte.type === 'drink' || shift.qte.type === 'temp')) {
+      shift.qte.holding = false;
+    }
+  });
+
+  /* =====================================================================
+     10. SERVICE WORKER REGISTRATION & INITIAL BOOT
+     ===================================================================== */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  syncMuteButtons();
+  if (state.activeCuisine && CUISINE_MAP[state.activeCuisine]) {
+    renderKitchenHub();
+    showScreen('screen-kitchen');
+  } else {
+    renderTitleHub();
+    showScreen('screen-hub');
+  }
+})();

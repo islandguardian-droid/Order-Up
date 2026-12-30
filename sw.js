@@ -1,7 +1,16 @@
-const CACHE_NAME = 'order-up-buttercup-v1.0.0';
+const CACHE_NAME = 'order-up-buttercup-v1.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './sfx.js',
+  './engine.js',
+  './cuisines/american.js',
+  './cuisines/mexican.js',
+  './cuisines/italian.js',
+  './cuisines/pizza.js',
+  './cuisines/japanese.js',
+  './cuisines/icecream.js',
   './manifest.json',
   './icon.svg'
 ];
@@ -31,6 +40,10 @@ function isCoreRequest(url) {
   return (
     path.endsWith('/') ||
     path.endsWith('/index.html') ||
+    path.endsWith('/styles.css') ||
+    path.endsWith('/sfx.js') ||
+    path.endsWith('/engine.js') ||
+    path.includes('/cuisines/') ||
     path.endsWith('/manifest.json') ||
     path.endsWith('/icon.svg')
   );
@@ -47,7 +60,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for core app shell files so updates arrive promptly while still working offline
+  // Network-first for core app shell & modular cuisine files so updates arrive promptly while working offline
   if (request.mode === 'navigate' || isCoreRequest(url)) {
     event.respondWith(
       fetch(request)
@@ -63,7 +76,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Lazy cache-on-fetch for future custom dish art under ./assets/dishes/*
+  // Lazy cache-on-fetch for custom dish art under ./assets/dishes/*
   if (isDishAssetRequest(url)) {
     event.respondWith(
       caches.match(request).then((cached) => {
