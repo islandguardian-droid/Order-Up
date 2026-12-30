@@ -1,11 +1,11 @@
-/* Order Up — Core Game Engine (v1.2.1)
+/* Order Up — Core Game Engine (v1.2.2)
  * Modular 20-cuisine registry, Slow-Burn Career Pacing, Visual Mod Badges,
  * Transparent PNG Ingredient Stacker, Dynamic 5-Tier Backdrops, and 6 Unique Cuisine Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.2.1';
+  const APP_VERSION = 'v1.2.2';
   const SAVE_KEY = 'order_up_v1_save';
   const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
   const SHIFT_DURATION_SEC = 120;
@@ -1109,55 +1109,43 @@
   }
 
   function renderIngredientStackOverlay(builtIngredients, opts = {}) {
-    if (!Array.isArray(builtIngredients) || builtIngredients.length === 0) return '';
+    const list = Array.isArray(builtIngredients) ? builtIngredients : [];
     const stepType = opts.stepType || '';
     const isScoop = stepType === 'scoop_tower';
     const isHalf = stepType === 'halfbuild';
     const hasFlaw = !!opts.flaw;
-    const total = builtIngredients.length;
+    const total = list.length;
 
-    const itemsHtml = builtIngredients.map((entry, idx) => {
+    if (total === 0) {
+      return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''} is-empty"></div>`;
+    }
+
+    const shadowHtml = `<div class="stack-contact-shadow ${isScoop ? 'shadow-scoop' : ''}" aria-hidden="true"></div>`;
+    const itemsHtml = list.map((entry, idx) => {
       const ingName = typeof entry === 'string' ? entry : (entry && entry.name) || '';
       const half = typeof entry === 'object' && entry ? (entry.half || 'whole') : 'whole';
       const ingId = slugifyIngredient(ingName);
       const isNewest = idx === total - 1;
       const isTopSloppy = hasFlaw && idx >= Math.max(0, total - 2);
 
-      let posStyle = '';
-      if (isScoop) {
-        const bottomPct = Math.min(72, 18 + idx * 19);
-        posStyle = `bottom:${bottomPct}%;left:50%;z-index:${10 + idx};`;
-      } else if (isHalf) {
-        if (half === 'left') {
-          posStyle = `top:${26 + (idx % 3) * 14}%;left:32%;z-index:${10 + idx};`;
-        } else if (half === 'right') {
-          posStyle = `top:${26 + (idx % 3) * 14}%;left:68%;z-index:${10 + idx};`;
-        } else {
-          posStyle = `top:${30 + (idx % 3) * 10}%;left:50%;z-index:${10 + idx};`;
-        }
-      } else {
-        const bottomPct = Math.min(76, 14 + idx * 11);
-        posStyle = `bottom:${bottomPct}%;left:50%;z-index:${10 + idx};`;
-      }
-
       const itemCls = [
         'ing-stack-item',
         isScoop ? 'is-scoop' : '',
         isHalf ? `is-half half-${half}` : '',
         isNewest ? 'drop-bounce' : '',
-        isTopSloppy ? 'sloppy-tilt' : ''
+        isTopSloppy ? (idx % 2 === 1 ? 'sloppy-tilt-alt' : 'sloppy-tilt') : ''
       ].filter(Boolean).join(' ');
 
       const fallbackSvg = renderIngredientFallbackSVG(ingName, { isScoop, half: isHalf ? half : 'whole' });
-      return `<div class="${itemCls}" style="${posStyle}" data-ing-slug="${escapeHtml(ingId)}">` +
+      return `<div class="${itemCls}" style="--layer-idx:${idx};" data-ing-slug="${escapeHtml(ingId)}">` +
         `<img class="ing-png" src="./assets/ingredients/${encodeURIComponent(ingId)}.png" alt="${escapeHtml(ingName)}" ` +
-        `onload="this.classList.add('loaded');if(this.nextElementSibling)this.nextElementSibling.style.display='none';" ` +
-        `onerror="this.style.display='none';">` +
+        `onload="this.classList.add('loaded');if(this.nextElementSibling)this.nextElementSibling.classList.remove('show');" ` +
+        `onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.add('show');">` +
         `<span class="ing-svg-fallback">${fallbackSvg}</span>` +
         `</div>`;
     }).join('');
 
-    return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''}">${itemsHtml}</div>`;
+    return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''}">${shadowHtml}${itemsHtml}</div>`;
   }
 
   /**
@@ -1165,8 +1153,9 @@
    * - 'finished' mode: tries ./assets/dishes/<dishId>.png first (transparent plated hero),
    *   falls back to ./assets/dishes/<dishId>.jpg, then falls back to finished inline SVG —
    *   all sitting cleanly over the dynamic Tier 1-5 backdrop.
-   * - 'live' mode: renders live SVG + transparent PNG ingredient stacker (with SVG fallback)
-   *   and Serve It Sloppy tilt/char visuals.
+   * - 'live' mode: for build/halfbuild/scoop_tower steps, renders the unboxed grounded
+   *   transparent PNG ingredient stacker directly on the Tier backdrop (with per-layer
+   *   SVG fallback only). Non-build steps keep the live stage visual.
    */
   function renderDishVisual(dishId, opts = {}) {
     const dish = DISH_MAP[dishId];
@@ -1183,10 +1172,13 @@
     const backdropHtml = mode === 'live' ? '' : renderTierBackdropHtml(tier);
 
     if (mode === 'live') {
+      const isGroundedBuild = (opts.stepType === 'build' || opts.stepType === 'halfbuild' || opts.stepType === 'scoop_tower');
+      if (isGroundedBuild) {
+        return `<div class="grounded-build-stage${hasFlaw ? ' is-sloppy' : ''}" data-tier="${tier}" data-step-type="${escapeHtml(opts.stepType)}">` +
+          renderIngredientStackOverlay(opts.builtIngredients, opts) +
+          `</div>`;
+      }
       const svg = buildDishSVG(dish, Object.assign({ finished: false }, opts));
-      const stackHtml = (opts.stepType === 'build' || opts.stepType === 'halfbuild' || opts.stepType === 'scoop_tower')
-        ? renderIngredientStackOverlay(opts.builtIngredients, opts)
-        : '';
       const parmSnowHtml = (opts.stepType === 'saywhen' && (opts.progress || 0) > 0.05)
         ? `<div class="parm-snow-overlay" style="opacity:${Math.min(1, (opts.progress || 0) * 1.15).toFixed(2)}"></div>`
         : '';
@@ -1195,7 +1187,7 @@
         : '';
       return `<div class="${cls}" data-tier="${tier}" style="${style}">` +
         `<div class="dish-svg-fallback">${svg}</div>` +
-        stackHtml + parmSnowHtml + cutLinesHtml +
+        parmSnowHtml + cutLinesHtml +
         `</div>`;
     }
 
@@ -2876,10 +2868,14 @@
       renderFoldQTE();
     } else if (step.type === 'slice_precision') {
       const cutsNeeded = step.cuts || 3;
+      const rollLeft = 34;
+      const rollWidth = 252;
       const guides = [];
       for (let i = 0; i < cutsNeeded; i++) {
-        const x = Math.round(((i + 1) / (cutsNeeded + 1)) * 100);
-        guides.push({ x1: x, y1: 12, x2: x, y2: 88, done: false });
+        const frac = (i + 1) / (cutsNeeded + 1);
+        const x = Math.round(frac * 100);
+        const gx = Math.round(rollLeft + frac * rollWidth);
+        guides.push({ x1: x, y1: 12, x2: x, y2: 88, gx, done: false });
       }
       shift.qte = {
         type: 'slice_precision',
@@ -2949,7 +2945,11 @@
   }
 
   function renderLiveStage(item, progress, stepType, builtIngredients, extraOpts = {}) {
+    const isGroundedBuild = (stepType === 'build' || stepType === 'halfbuild' || stepType === 'scoop_tower');
+    const stage = document.getElementById('shift-cook-stage');
+    if (stage) stage.classList.toggle('is-grounded-build', isGroundedBuild);
     const wrap = document.getElementById('stage-visual-wrap');
+    wrap.classList.toggle('is-grounded-build', isGroundedBuild);
     wrap.innerHTML = renderDishVisual(item.dish.id, Object.assign({
       mode: 'live',
       size: 112,
@@ -4314,45 +4314,159 @@
   function renderSlicePrecisionQTE() {
     const q = shift.qte;
     const item = shift.ticket.items[shift.ticket.itemIdx];
-    const activeGuide = q.guides[q.currentIdx];
+    const isKatsu = /katsu|tonkatsu|cutlet|tempura/i.test(item.dish.name || '');
+    const rollLeft = 34;
+    const rollRight = 286;
+    const rollTop = 26;
+    const rollH = 68;
+    const edges = [rollLeft, ...q.guides.map((g) => g.gx), rollRight];
+    const numPieces = edges.length - 1;
+    const guideSpacing = (rollRight - rollLeft) / Math.max(1, numPieces);
+    const corridorHalf = Math.max(32, Math.min(46, guideSpacing * 0.58));
 
-    const guidesSvg = q.guides.map((g, idx) => {
+    const getPieceShift = (p) => {
+      let leftCuts = 0;
+      let rightCuts = 0;
+      for (let i = 0; i < q.guides.length; i++) {
+        if (!q.guides[i].done) continue;
+        if (i < p) leftCuts++;
+        else rightCuts++;
+      }
+      return (leftCuts - rightCuts) * 5;
+    };
+
+    const getGuideSeamX = (idx) => {
+      const g = q.guides[idx];
+      if (!g) return 160;
+      return g.gx + getPieceShift(idx);
+    };
+
+    const buildPiecesHtml = () => {
+      let html = '';
+      for (let p = 0; p < numPieces; p++) {
+        const x0 = edges[p];
+        const w = Math.max(8, edges[p + 1] - x0);
+        const shiftX = getPieceShift(p);
+        const isFirst = p === 0;
+        const isLast = p === numPieces - 1;
+        const bodyRx = (isFirst || isLast) ? 10 : 3;
+        const innerPadL = isFirst ? 5 : 1.5;
+        const innerPadR = isLast ? 5 : 1.5;
+        const innerW = Math.max(4, w - innerPadL - innerPadR);
+
+        if (isKatsu) {
+          html += `<g class="knife-piece" data-piece-idx="${p}" style="transform:translateX(${shiftX}px)">` +
+            `<rect x="${x0}" y="${rollTop + 4}" width="${w}" height="${rollH}" rx="${bodyRx}" fill="rgba(48,24,8,0.28)"/>` +
+            `<rect x="${x0}" y="${rollTop}" width="${w}" height="${rollH}" rx="${bodyRx}" fill="#B45309" stroke="#78350F" stroke-width="2"/>` +
+            `<rect x="${x0 + innerPadL}" y="${rollTop + 5}" width="${innerW}" height="${rollH - 10}" rx="${Math.max(2, bodyRx - 3)}" fill="#EAB308"/>` +
+            `<rect x="${x0 + innerPadL + 2}" y="${rollTop + 14}" width="${Math.max(2, innerW - 4)}" height="${rollH - 34}" rx="4" fill="#FDE68A" opacity="0.55"/>` +
+            `<circle cx="${x0 + w * 0.35}" cy="${rollTop + 20}" r="2.2" fill="#92400E" opacity="0.5"/>` +
+            `<circle cx="${x0 + w * 0.68}" cy="${rollTop + 46}" r="2.4" fill="#92400E" opacity="0.5"/>` +
+            `</g>`;
+        } else {
+          html += `<g class="knife-piece" data-piece-idx="${p}" style="transform:translateX(${shiftX}px)">` +
+            `<rect x="${x0}" y="${rollTop + 4}" width="${w}" height="${rollH}" rx="${bodyRx}" fill="rgba(20,16,12,0.3)"/>` +
+            `<rect x="${x0}" y="${rollTop}" width="${w}" height="${rollH}" rx="${bodyRx}" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>` +
+            `<rect x="${x0 + innerPadL}" y="${rollTop + 7}" width="${innerW}" height="${rollH - 14}" rx="${Math.max(2, bodyRx - 4)}" fill="#FAF7F0"/>` +
+            `<rect x="${x0 + innerPadL + 1}" y="${rollTop + 19}" width="${Math.max(2, innerW - 2)}" height="18" rx="4" fill="#FB7185"/>` +
+            `<rect x="${x0 + innerPadL + 1}" y="${rollTop + 39}" width="${Math.max(2, innerW - 2)}" height="10" rx="3" fill="#4ADE80"/>` +
+            `<line x1="${x0 + innerPadL + 3}" y1="${rollTop + 13}" x2="${x0 + w - innerPadR - 3}" y2="${rollTop + 13}" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-linecap="round"/>` +
+            `</g>`;
+        }
+      }
+      return html;
+    };
+
+    const buildGuidesHtml = () => q.guides.map((g, idx) => {
+      const seamX = getGuideSeamX(idx);
       if (g.done) {
-        return `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="#86EFAC" stroke-width="3" stroke-linecap="round"/>`;
+        const gapCenter = g.gx + (getPieceShift(idx) + getPieceShift(idx + 1)) / 2;
+        return `<line x1="${gapCenter}" y1="14" x2="${gapCenter}" y2="106" stroke="rgba(134,239,172,0.75)" stroke-width="2.5" stroke-linecap="round"/>`;
       }
       const isCur = idx === q.currentIdx;
-      return `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="${isCur ? '#38BDF8' : 'rgba(255,255,255,0.35)'}" stroke-width="${isCur ? 3.5 : 2}" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+      if (isCur) {
+        return `<g class="knife-guide-cur">` +
+          `<rect x="${seamX - 18}" y="10" width="36" height="100" rx="9" fill="rgba(56,189,248,0.16)" stroke="rgba(125,211,252,0.35)" stroke-width="1"/>` +
+          `<line class="knife-guide-active" x1="${seamX}" y1="10" x2="${seamX}" y2="110" stroke="#38BDF8" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>` +
+          `<path d="M${seamX - 6} 11 L${seamX} 19 L${seamX + 6} 11" fill="none" stroke="#E0F2FE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<path d="M${seamX - 6} 109 L${seamX} 101 L${seamX + 6} 109" fill="none" stroke="#E0F2FE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `</g>`;
+      }
+      return `<line x1="${seamX}" y1="16" x2="${seamX}" y2="104" stroke="rgba(255,255,255,0.48)" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/>`;
     }).join('');
 
     const zone = document.getElementById('shift-qte-zone');
     zone.innerHTML = `
       <div class="qte-prompt-row">
         <div class="qte-instruction">${escapeHtml(q.label)}</div>
-        <div class="qte-sub" style="color:#7DD3FC;">Cut ${q.currentIdx + 1} / ${q.guides.length}</div>
+        <div class="qte-sub" id="qte-knife-counter" style="color:#7DD3FC;">Cut ${Math.min(q.currentIdx + 1, q.guides.length)} / ${q.guides.length}</div>
       </div>
-      <div class="slice-pad-row">
-        <div class="knife-board" id="qte-knife-board">
-          <svg viewBox="0 0 100 100" class="slice-svg" aria-hidden="true">
-            <rect x="6" y="16" width="88" height="68" rx="10" fill="#D6A46A" stroke="#7C4A21" stroke-width="2.5"/>
-            <rect x="14" y="28" width="72" height="44" rx="14" fill="#FB7185" stroke="#881337" stroke-width="2"/>
-            ${guidesSvg}
+      <div class="knife-stage-wrap">
+        <div class="knife-board-wide" id="qte-knife-board">
+          <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="knife-svg-wide" aria-hidden="true">
+            <rect x="10" y="10" width="300" height="100" rx="12" fill="none" stroke="rgba(120,53,15,0.22)" stroke-width="2"/>
+            <g id="qte-knife-pieces">${buildPiecesHtml()}</g>
+            <g id="qte-knife-guides">${buildGuidesHtml()}</g>
+            <g class="knife-slash-group" id="qte-knife-slash-group">
+              <path class="knife-slash-glow" id="qte-knife-slash-glow" d=""/>
+              <path class="knife-slash-core" id="qte-knife-slash-core" d=""/>
+            </g>
           </svg>
-          <span class="slice-board-hint">SWIPE BLUE GUIDE</span>
+          <span class="knife-board-hint">SWIPE ACROSS GLOWING GUIDE</span>
         </div>
-        <div class="slice-side-actions">
-          <button type="button" class="qte-big-pad knife-tap-btn" id="qte-knife-tap-btn">
-            <span>🔪 CLEAN CUT</span>
-            <small>Swipe guide or tap</small>
-          </button>
-        </div>
+        <button type="button" class="knife-tap-bar" id="qte-knife-tap-btn">
+          🔪 CLEAN CUT (TAP FALLBACK)
+        </button>
       </div>
     `;
 
-    const commitCut = (isClean) => {
+    const board = document.getElementById('qte-knife-board');
+    const piecesLayer = document.getElementById('qte-knife-pieces');
+    const guidesLayer = document.getElementById('qte-knife-guides');
+    const slashGroup = document.getElementById('qte-knife-slash-group');
+    const slashGlow = document.getElementById('qte-knife-slash-glow');
+    const slashCore = document.getElementById('qte-knife-slash-core');
+    const counterEl = document.getElementById('qte-knife-counter');
+
+    const setSlashPath = (pts) => {
+      if (!pts || pts.length < 2) return;
+      const d = pts.map((pt, i) => {
+        const cx = Math.max(4, Math.min(316, pt.x)).toFixed(1);
+        const cy = Math.max(-4, Math.min(124, pt.y)).toFixed(1);
+        return `${i === 0 ? 'M' : 'L'}${cx} ${cy}`;
+      }).join(' ');
+      slashGlow.setAttribute('d', d);
+      slashCore.setAttribute('d', d);
+    };
+
+    const flashSlash = (pts) => {
+      if (pts && pts.length >= 2) setSlashPath(pts);
+      slashGroup.classList.remove('drawing', 'slash-flash');
+      void slashGroup.getBoundingClientRect();
+      slashGroup.classList.add('slash-flash');
+    };
+
+    const syncBoardVisuals = () => {
+      piecesLayer.querySelectorAll('.knife-piece').forEach((el) => {
+        const p = Number(el.getAttribute('data-piece-idx'));
+        el.style.transform = `translateX(${getPieceShift(p)}px)`;
+      });
+      guidesLayer.innerHTML = buildGuidesHtml();
+      if (counterEl) {
+        counterEl.textContent = q.currentIdx >= q.guides.length
+          ? `Cut ${q.guides.length} / ${q.guides.length}`
+          : `Cut ${q.currentIdx + 1} / ${q.guides.length}`;
+      }
+    };
+
+    const commitCut = (isClean, slashPts) => {
       if (!shift || shift.paused || shift.reacting || !shift.qte || shift.qte.type !== 'slice_precision' || q.resolved) return;
+      const g = q.guides[q.currentIdx];
+      if (!g) return;
+      const seamX = getGuideSeamX(q.currentIdx);
       SFX.unlock();
       SFX.knifeShing();
-      const g = q.guides[q.currentIdx];
+      flashSlash(slashPts && slashPts.length >= 2 ? slashPts : [{ x: seamX - 5, y: 4 }, { x: seamX + 5, y: 116 }]);
       g.done = true;
       q.completedLines.push({ x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 });
       if (!isClean) {
@@ -4362,6 +4476,7 @@
       renderLiveStage(item, 0.7 + (q.currentIdx + 1) * 0.1, 'slice_precision', [], { cutLines: q.completedLines });
       bounceStage();
       q.currentIdx++;
+      syncBoardVisuals();
       if (q.currentIdx >= q.guides.length) {
         q.resolved = true;
         const stepQ = q.misses > 0 ? 'sloppy' : 'perfect';
@@ -4369,39 +4484,114 @@
           SFX.sweetPerfect(shift.streak);
           flashStageFeedback('RAZOR CLEAN! 🔪', 'perfect');
         }
-        advanceCookStep(stepQ);
-      } else {
-        renderSlicePrecisionQTE();
+        setTimeout(() => {
+          if (shift && !shift.ended && shift.qte === q) {
+            advanceCookStep(stepQ);
+          }
+        }, 190);
       }
     };
 
-    const board = document.getElementById('qte-knife-board');
-    let startPt = null;
+    const toBoardPt = (e) => {
+      const rect = board.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * 320,
+        y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * 120
+      };
+    };
+
+    const crossesGuideCorridor = (pts, targetX) => {
+      if (!pts || pts.length < 2) return false;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        if (pt.y >= 10 && pt.y <= 110 && Math.abs(pt.x - targetX) <= corridorHalf) {
+          return true;
+        }
+      }
+      const checkSeg = (a, b) => {
+        const dy = b.y - a.y;
+        const t = Math.abs(dy) < 0.01 ? 0.5 : Math.max(0, Math.min(1, (60 - a.y) / dy));
+        const ix = a.x + (b.x - a.x) * t;
+        return Math.abs(ix - targetX) <= corridorHalf;
+      };
+      if (checkSeg(pts[0], pts[pts.length - 1])) return true;
+      for (let i = 1; i < pts.length; i++) {
+        if (checkSeg(pts[i - 1], pts[i])) return true;
+      }
+      return false;
+    };
+
+    const getVerticalBounds = (pts) => {
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i].y < minY) minY = pts[i].y;
+        if (pts[i].y > maxY) maxY = pts[i].y;
+      }
+      return { minY, maxY, spanY: maxY - minY };
+    };
+
+    let dragPts = null;
+    let activePointerId = null;
+    let swipeCommitted = false;
+
     board.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (isStepGuarded() || q.resolved) return;
-      const rect = board.getBoundingClientRect();
-      startPt = {
-        x: ((e.clientX - rect.left) / rect.width) * 100,
-        y: ((e.clientY - rect.top) / rect.height) * 100
-      };
+      try { board.setPointerCapture(e.pointerId); } catch (_) {}
+      activePointerId = e.pointerId;
+      swipeCommitted = false;
+      dragPts = [toBoardPt(e)];
+      slashGroup.classList.remove('slash-flash');
+      slashGroup.classList.add('drawing');
+      slashGlow.setAttribute('d', '');
+      slashCore.setAttribute('d', '');
     });
-    board.addEventListener('pointerup', (e) => {
+
+    board.addEventListener('pointermove', (e) => {
+      if (!dragPts || e.pointerId !== activePointerId || swipeCommitted || q.resolved) return;
       e.preventDefault();
-      if (!startPt || isStepGuarded() || q.resolved || !activeGuide) { startPt = null; return; }
-      const rect = board.getBoundingClientRect();
-      const endX = ((e.clientX - rect.left) / rect.width) * 100;
-      const endY = ((e.clientY - rect.top) / rect.height) * 100;
-      const dy = Math.abs(endY - startPt.y);
-      const midX = (startPt.x + endX) / 2;
-      startPt = null;
-      if (dy >= 24) {
-        const clean = Math.abs(midX - activeGuide.x1) <= 24;
-        commitCut(clean);
-      } else if (dy >= 8) {
-        commitCut(false);
+      const pt = toBoardPt(e);
+      const prev = dragPts[dragPts.length - 1];
+      if (Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 2) {
+        dragPts.push(pt);
+        setSlashPath(dragPts);
+      }
+      const { minY, maxY, spanY } = getVerticalBounds(dragPts);
+      const seamX = getGuideSeamX(q.currentIdx);
+      if (spanY >= 24 && minY <= 72 && maxY >= 48 && crossesGuideCorridor(dragPts, seamX)) {
+        swipeCommitted = true;
+        commitCut(true, dragPts.slice());
       }
     });
+
+    const endSwipe = (e) => {
+      if (!dragPts || e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      const pt = toBoardPt(e);
+      dragPts.push(pt);
+      const pts = dragPts;
+      dragPts = null;
+      activePointerId = null;
+
+      if (swipeCommitted) return;
+      if (isStepGuarded() || q.resolved) {
+        slashGroup.classList.remove('drawing');
+        return;
+      }
+      const { minY, maxY, spanY } = getVerticalBounds(pts);
+      const seamX = getGuideSeamX(q.currentIdx);
+      if (spanY >= 16 && minY <= 88 && maxY >= 32 && crossesGuideCorridor(pts, seamX)) {
+        commitCut(true, pts);
+      } else if (spanY >= 28) {
+        commitCut(false, pts);
+      } else {
+        slashGroup.classList.remove('drawing');
+      }
+    };
+
+    board.addEventListener('pointerup', endSwipe);
+    board.addEventListener('pointercancel', endSwipe);
 
     document.getElementById('qte-knife-tap-btn').addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -4671,7 +4861,10 @@
     document.getElementById('stage-step-pill').textContent = `${t.items.length} item${t.items.length > 1 ? 's' : ''}`;
 
     const traySize = t.items.length === 1 ? 124 : t.items.length === 2 ? 96 : 76;
+    const stageEl = document.getElementById('shift-cook-stage');
+    if (stageEl) stageEl.classList.remove('is-grounded-build');
     const wrap = document.getElementById('stage-visual-wrap');
+    wrap.classList.remove('is-grounded-build');
     wrap.innerHTML = `<div class="stage-tray-row serve-reveal-row">${t.items.map((it) => renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, tier: shift.slot.tier, flaw: it.flaw, reveal: true })).join('')}</div>`;
     bounceStage();
 
