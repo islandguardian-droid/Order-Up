@@ -1,0 +1,20 @@
+{
+  "name": "Order Up, Buttercup",
+  "short_name": "Buttercup",
+  "description": "Cozy, cheeky portrait-first cooking & restaurant simulator with 6 cuisines, 66 dishes, and offline PWA support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF6E7",
+  "theme_color": "#B91C1C",
+  "categories": ["games", "food"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
