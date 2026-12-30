@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Pizza Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — Pizza Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -23,7 +23,7 @@
     name: 'Pizza',
     emoji: '🍕',
     accent: '#C93518',
-    tagline: 'Blistered crusts, stretchy mozzarella & brick-oven heat.',
+    tagline: 'Blistered crusts, half-and-half pies & brick-oven crisp.',
     venues: ['By-the-Slice Window', 'Corner Pizzeria', 'Brick Oven Joint', 'Artisan Pie House', 'Il Forno Royale'],
     heroDish: 'pz_cheese_slice',
     drinkFlavors: SODA_FLAVORS,
@@ -38,7 +38,7 @@
         basePrice: 8, unlockCost: 0,
         steps: [
           { type: 'tap', label: 'Stretch Dough', taps: 4 },
-          { type: 'sweetspot', label: 'Deck Oven Bake' },
+          { type: 'bake', label: 'Deck Oven Crisp' },
           { type: 'build', label: 'Dress Slice' }
         ],
         baseIngredients: ['Dough', 'Marinara', 'Mozzarella', 'Basil'],
@@ -49,22 +49,24 @@
         id: 'pz_pepperoni_pie', name: 'Pepperoni Pie', cuisine: 'pizza', type: 'main', tier: 2,
         basePrice: 13, unlockCost: 115,
         steps: [
-          { type: 'tap', label: 'Spin Crust', taps: 5 },
-          { type: 'build', label: 'Top Pie' },
-          { type: 'sweetspot', label: 'Crisp Cups' }
+          { type: 'halfbuild', label: 'Half & Half Pie' },
+          { type: 'bake', label: 'Brick Oven Crisp' },
+          { type: 'slice', label: 'Slice Pie' }
         ],
-        baseIngredients: ['Dough', 'Marinara', 'Mozzarella', 'Pepperoni'],
-        allowedMods: [{ kind: 'EXTRA', item: 'Pepperoni' }, { kind: 'EXTRA', item: 'Mozzarella' }, { kind: 'EXTRA', item: 'Chili Oil' }],
+        halfPool: ['Pepperoni', 'Mushrooms', 'Basil', 'Sausage'],
+        baseIngredients: ['Dough', 'Marinara', 'Mozzarella', 'Pepperoni', 'Mushrooms'],
+        allowedMods: [{ kind: 'EXTRA', item: 'Pepperoni' }, { kind: 'EXTRA', item: 'Mozzarella' }, { kind: 'NO', item: 'Basil' }],
         svgRecipe: { shape: 'pizza_pie', crust: '#DD9844', sauce: '#C92A2A', cheese: '#FCE07A', topping: 'pepperoni' }
       },
       {
         id: 'pz_meat_lovers', name: 'Meat Lovers Pie', cuisine: 'pizza', type: 'main', tier: 3,
         basePrice: 17, unlockCost: 255,
         steps: [
-          { type: 'tap', label: 'Hand-Toss', taps: 5 },
-          { type: 'build', label: 'Load Meats' },
-          { type: 'sweetspot', label: 'Brick Bake' }
+          { type: 'halfbuild', label: 'Half & Half Meats' },
+          { type: 'bake', label: 'Brick Bake' },
+          { type: 'slice', label: 'Slice Pie' }
         ],
+        halfPool: ['Pepperoni', 'Sausage', 'Bacon', 'Mushrooms'],
         baseIngredients: ['Dough', 'Marinara', 'Mozzarella', 'Pepperoni', 'Sausage', 'Bacon'],
         allowedMods: [{ kind: 'EXTRA', item: 'Bacon' }, { kind: 'NO', item: 'Sausage' }, { kind: 'EXTRA', item: 'Pepperoni' }],
         svgRecipe: { shape: 'pizza_pie', crust: '#D98E3A', sauce: '#B91C1C', cheese: '#FAD96E', topping: 'meat' }
@@ -73,9 +75,8 @@
         id: 'pz_calzone', name: 'Folded Calzone', cuisine: 'pizza', type: 'main', tier: 4,
         basePrice: 22, unlockCost: 530,
         steps: [
-          { type: 'tap', label: 'Crimp Pocket', taps: 6 },
           { type: 'build', label: 'Stuff Ricotta' },
-          { type: 'sweetspot', label: 'Blister Dome' },
+          { type: 'bake', label: 'Blister Dome' },
           { type: 'hold', label: 'Side Marinara' }
         ],
         baseIngredients: ['Dough', 'Ricotta', 'Mozzarella', 'Pepperoni', 'Marinara'],
@@ -86,11 +87,11 @@
         id: 'pz_truffle_pie', name: 'Wood-Fired Truffle Pie', cuisine: 'pizza', type: 'main', tier: 5, unlockTier: 4,
         basePrice: 30, unlockCost: 950,
         steps: [
-          { type: 'tap', label: 'Stretch Artisan', taps: 6 },
-          { type: 'hold', label: 'Drizzle Oil' },
-          { type: 'sweetspot', label: '900° Wood Fire' },
-          { type: 'build', label: 'Finish Pie' }
+          { type: 'halfbuild', label: 'Artisan Half & Half' },
+          { type: 'bake', label: '900° Wood Fire' },
+          { type: 'slice', label: 'Slice Artisan Pie' }
         ],
+        halfPool: ['Truffle', 'Mushrooms', 'Arugula', 'Parmesan'],
         baseIngredients: ['Dough', 'Mozzarella', 'Truffle', 'Arugula', 'Parmesan'],
         allowedMods: [{ kind: 'EXTRA', item: 'Truffle' }, { kind: 'NO', item: 'Arugula' }, { kind: 'EXTRA', item: 'Parmesan' }],
         svgRecipe: { shape: 'pizza_pie', crust: '#CE8639', sauce: '#F7EBD2', cheese: '#FFF8DE', topping: 'truffle' }
@@ -99,7 +100,7 @@
         id: 'pz_breadsticks', name: 'Cheesy Breadsticks', cuisine: 'pizza', type: 'side', tier: 1,
         basePrice: 5, unlockCost: 55,
         steps: [
-          { type: 'sweetspot', label: 'Melt Gold' },
+          { type: 'bake', label: 'Melt Gold' },
           { type: 'tap', label: 'Slice Strips', taps: 4 }
         ],
         baseIngredients: ['Mozzarella', 'Garlic'],
@@ -165,7 +166,7 @@
         hint: 'Unlock Pepperoni Pie — slice hounds beg for charred cup-and-char pep drizzled in fiery hot honey.',
         customerQuip: 'Psst… hit a crispy pep slice with that secret spicy honey drizzle! Hook me up!',
         steps: [
-          { type: 'sweetspot', label: 'Blister Pep Cups' },
+          { type: 'bake', label: 'Blister Pep Cups' },
           { type: 'hold', label: 'Drizzle Hot Honey' },
           { type: 'build', label: 'Crown Slice' }
         ],
@@ -184,10 +185,11 @@
         hint: 'A crunchy caramelized-cheese corner square baked in a hidden blue-steel pan.',
         customerQuip: 'Save me a lacy-cheese Detroit corner square from the back oven, chef!',
         steps: [
-          { type: 'tap', label: 'Press Pan Dough', taps: 5 },
-          { type: 'sweetspot', label: 'Frico Edge Bake' },
-          { type: 'build', label: 'Stripe Red Sauce' }
+          { type: 'halfbuild', label: 'Top Corner Square' },
+          { type: 'bake', label: 'Frico Edge Bake' },
+          { type: 'slice', label: 'Slice Squares' }
         ],
+        halfPool: ['Pepperoni', 'Mushrooms', 'Basil', 'Parmesan'],
         baseIngredients: ['Dough', 'Mozzarella', 'Marinara', 'Parmesan', 'Basil'],
         allowedMods: [{ kind: 'EXTRA', item: 'Mozzarella' }, { kind: 'NO', item: 'Basil' }],
         svgRecipe: { shape: 'enchiladas', dish: '#7C4410', sauce: '#FACC15', crema: '#DC2626', cheese: '#FFF8DE' }

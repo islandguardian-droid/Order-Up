@@ -1,4 +1,4 @@
-/* Order Up, Buttercup — Japanese Cuisine Module (v1.1.0) */
+/* Order Up, Buttercup — Japanese Cuisine Module (v1.2.0) */
 (() => {
   'use strict';
 
@@ -24,7 +24,7 @@
     name: 'Japanese',
     emoji: '🍜',
     accent: '#B5242E',
-    tagline: 'Umami broths, razor-sharp knife work & yatai warmth.',
+    tagline: 'Precision knife cuts, balanced ramen bowls & omakase streaks.',
     venues: ['Yatai Street Cart', 'Ramen Counter', 'Lantern Izakaya', 'Cedar Sushi House', 'Five-Star Omakase'],
     heroDish: 'jp_onigiri',
     drinkFlavors: JP_DRINK_FLAVORS,
@@ -38,7 +38,7 @@
         id: 'jp_onigiri', name: 'Onigiri Trio', cuisine: 'japanese', type: 'main', tier: 1,
         basePrice: 8, unlockCost: 0,
         steps: [
-          { type: 'tap', label: 'Press Triangles', taps: 5 },
+          { type: 'slice_precision', cuts: 2, label: 'Slice Nori Strips' },
           { type: 'build', label: 'Stuff & Wrap' }
         ],
         baseIngredients: ['Seasoned Rice', 'Nori', 'Salmon', 'Umeboshi'],
@@ -61,9 +61,8 @@
         id: 'jp_katsu_curry', name: 'Crispy Katsu Curry', cuisine: 'japanese', type: 'main', tier: 3,
         basePrice: 16, unlockCost: 250,
         steps: [
-          { type: 'tap', label: 'Slice Katsu', taps: 5 },
           { type: 'temp', label: 'Katsu Sear Temp' },
-          { type: 'hold', label: 'Ladle Curry' },
+          { type: 'slice_precision', cuts: 3, label: 'Precision Slice Katsu' },
           { type: 'build', label: 'Plate Curry' }
         ],
         baseIngredients: ['Rice', 'Pork Katsu', 'Curry Sauce', 'Scallions'],
@@ -74,8 +73,7 @@
         id: 'jp_ramen', name: 'Tonkotsu Ramen', cuisine: 'japanese', type: 'main', tier: 4,
         basePrice: 22, unlockCost: 530,
         steps: [
-          { type: 'sweetspot', label: 'Boil Noodles' },
-          { type: 'hold', label: 'Pour Rich Broth' },
+          { type: 'ramen_balance', label: 'Noodles & Broth Balance' },
           { type: 'build', label: 'Compose Bowl' }
         ],
         baseIngredients: ['Noodles', 'Chashu Pork', 'Soft Egg', 'Nori', 'Scallions'],
@@ -86,9 +84,8 @@
         id: 'jp_omakase', name: 'Omakase Nigiri Set', cuisine: 'japanese', type: 'main', tier: 5, unlockTier: 4,
         basePrice: 32, unlockCost: 980,
         steps: [
-          { type: 'tap', label: 'Precision Slice', taps: 6 },
+          { type: 'slice_precision', cuts: 3, label: 'Precision Sashimi Cut' },
           { type: 'sweetspot', label: 'Torch Aburi' },
-          { type: 'hold', label: 'Brush Nikiri' },
           { type: 'build', label: 'Arrange Board' }
         ],
         baseIngredients: ['Seasoned Rice', 'Tuna', 'Salmon', 'Tamago', 'Wasabi'],
@@ -171,7 +168,7 @@
         hint: 'Regulars who love Onigiri Trio ask for a torch-kissed salmon & tuna roll crowned in spicy mayo.',
         customerQuip: 'Psst… roll me an off-menu Torched Spicy Mayo Roll, chef!',
         steps: [
-          { type: 'tap', label: 'Roll & Slice', taps: 5 },
+          { type: 'slice_precision', cuts: 3, label: 'Slice Sushi Roll' },
           { type: 'sweetspot', label: 'Torch Spicy Mayo' },
           { type: 'build', label: 'Crown Roll' }
         ],
@@ -191,7 +188,7 @@
         customerQuip: 'Hide that crispy pork cutlet between pillowy milk bread—Katsu Sando please!',
         steps: [
           { type: 'temp', label: 'Katsu Sear Temp' },
-          { type: 'tap', label: 'Trim Crusts', taps: 4 },
+          { type: 'slice_precision', cuts: 2, label: 'Precision Trim & Halve' },
           { type: 'build', label: 'Assemble Sando' }
         ],
         baseIngredients: ['Bun', 'Pork Katsu', 'Tare Glaze', 'Mayo'],
@@ -228,8 +225,7 @@
         hint: 'Unlock Tonkotsu Ramen — after-hours insiders swear by smoky mayu black-garlic oil swirled on top.',
         customerQuip: 'Give me the Midnight Black-Garlic Ramen with extra soft egg—shh, don’t tell!',
         steps: [
-          { type: 'sweetspot', label: 'Firm Noodles' },
-          { type: 'hold', label: 'Swirl Black Garlic' },
+          { type: 'ramen_balance', label: 'Noodles & Black-Garlic Broth' },
           { type: 'build', label: 'Crown Midnight Bowl' }
         ],
         baseIngredients: ['Noodles', 'Chashu Pork', 'Soft Egg', 'Garlic', 'Chili Oil'],

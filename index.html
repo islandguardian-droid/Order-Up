@@ -34,7 +34,7 @@
             <div class="brand-title">Order Up, Buttercup</div>
             <div class="brand-sub">
               <span id="hub-cuisine-summary">6 Cuisines · 66 Dishes · 24 Secrets</span>
-              <span class="version-pill" id="hub-version-pill">v1.1.0</span>
+              <span class="version-pill" id="hub-version-pill">v1.2.0</span>
             </div>
           </div>
         </div>
@@ -141,11 +141,18 @@
           </div>
           <div class="patience-label" id="shift-patience-label">BLAZING 2.0×</div>
         </div>
+        <div class="melt-wrap" id="shift-melt-wrap" style="display:none">
+          <div class="melt-bar">
+            <div class="melt-fill" id="shift-melt-fill"></div>
+          </div>
+          <div class="melt-label" id="shift-melt-label">❄️ FROZEN 0%</div>
+        </div>
         <div class="ticket-items" id="shift-ticket-items"></div>
       </div>
 
       <!-- Live Cooking Stage -->
-      <div class="cook-stage" id="shift-cook-stage">
+      <div class="cook-stage" id="shift-cook-stage" data-tier="1">
+        <div class="tier-backdrop stage-backdrop" id="stage-tier-backdrop" data-tier="1"></div>
         <div class="stage-header">
           <div class="stage-dish-name" id="stage-dish-name">Smash Burger</div>
           <div class="stage-step-pill" id="stage-step-pill">Step 1/2</div>
@@ -161,8 +168,12 @@
       <div class="reaction-banner" id="shift-reaction-banner">
         <div class="reaction-card" id="shift-reaction-card">
           <div class="reaction-badge" id="react-badge">PERFECT!</div>
-          <div id="react-avatar" style="width:60px;height:60px;margin:0 auto 6px;"></div>
+          <div class="reaction-visual-row">
+            <div id="react-avatar" style="width:60px;height:60px;"></div>
+            <div id="react-dish-thumb" class="react-dish-thumb"></div>
+          </div>
           <div class="reaction-secret-pill" id="react-secret-pill" style="display:none"></div>
+          <div class="reaction-bonus-pill" id="react-bonus-pill" style="display:none"></div>
           <div class="reaction-quote" id="react-quote"></div>
           <div class="reaction-payout" id="react-payout"></div>
           <button class="btn btn-primary btn-block" id="react-next-btn">Next Ticket →</button>
