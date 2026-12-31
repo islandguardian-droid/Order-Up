@@ -232,6 +232,27 @@
         // Crisp tortilla fold / plancha press
         noise(0, 0.08, 2400, 1.3, 0.09, 'bandpass');
         tone(260, 0, 0.06, 'triangle', 0.1, 180);
+      },
+      gridPlace() {
+        // Tactile counter snap-place thump + crisp lock click
+        tone(210, 0, 0.075, 'triangle', 0.16, 115);
+        tone(640, 0.032, 0.065, 'sine', 0.11, 880);
+        noise(0, 0.035, 1900, 1.4, 0.07, 'bandpass');
+      },
+      gridRotate() {
+        // Crisp mechanical 90-degree blueprint rotation click
+        tone(560, 0, 0.045, 'triangle', 0.1, 740);
+        tone(820, 0.03, 0.045, 'sine', 0.08, 980);
+      },
+      gridConflict() {
+        // Short low double-buzz for invalid placement or Feng Shui conflict
+        tone(175, 0, 0.09, 'sawtooth', 0.1, 130);
+        tone(145, 0.085, 0.11, 'sawtooth', 0.1, 105);
+      },
+      weedsGroan() {
+        // Soft descending comedic groan when In the Weeds knocks off a bonus walk-in
+        tone(310, 0, 0.22, 'triangle', 0.13, 185);
+        tone(230, 0.13, 0.26, 'sine', 0.11, 135);
       }
     };
   })();

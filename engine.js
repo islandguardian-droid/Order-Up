@@ -1,15 +1,16 @@
-/* Order Up — Core Game Engine (v1.2.3)
- * Modular 20-cuisine registry, Slow-Burn Career Pacing, Visual Mod Badges,
- * Transparent PNG Ingredient Stacker, Dynamic 5-Tier Backdrops, and 6 Unique Cuisine Spins.
+/* Order Up — Core Game Engine (v2.0.0)
+ * Spatial Kitchen Blueprint & Feng Shui Flow, Clockless Ticket-Driven Service,
+ * Modular 20-cuisine registry, Transparent PNG Ingredient Stacker, and 6 Unique Cuisine Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v1.2.3';
+  const APP_VERSION = 'v2.0.0';
   const SAVE_KEY = 'order_up_v1_save';
   const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
-  const SHIFT_DURATION_SEC = 120;
+  const PATIENCE_DRAIN_MULT = 0.70;
   const MAX_UPGRADE_LEVEL = 10;
+  const GRID = window.OUB_GRID || null;
 
   const SFX = window.SFX || {
     unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
@@ -18,7 +19,8 @@
     cash() {}, secretChime() {}, critic() {}, upgrade() {},
     pizzaSlice() {}, ovenCrackle() {}, cheeseGrate() {}, whenDing() {},
     salsaSplash() {}, knifeShing() {}, scoopPop() {}, meltDrip() {},
-    stirSwirl() {}, tortillaFold() {}
+    stirSwirl() {}, tortillaFold() {},
+    gridPlace() {}, gridRotate() {}, gridConflict() {}, weedsGroan() {}
   };
 
   /* =====================================================================
@@ -536,6 +538,7 @@
       gear: { knives: 1, heat: 1, spout: 1, lamp: 1 },
       ingredientQuality: 1,
       helpers: { prepCook: false, busser: false, expediter: false },
+      kitchenGrid: GRID ? GRID.createStarterGrid(1) : null,
       criticPassedTier: 1,
       goldenSeal: false,
       dailySpecialId: t1Main ? t1Main.id : null,
@@ -600,6 +603,8 @@
       if (!EVENT_MAP[slot.todayEventId]) {
         slot.todayEventId = SHIFT_EVENTS[0].id;
       }
+      slot.kitchenGrid = (cur.kitchenGrid && typeof cur.kitchenGrid === 'object') ? cur.kitchenGrid : null;
+      if (GRID) GRID.ensureKitchenGrid(slot);
       st.slots[c.id] = slot;
     }
     return st;
@@ -1677,11 +1682,13 @@
     const canBuyGear = GEAR_DEFS.some((g) => slot.gear[g.id] < MAX_UPGRADE_LEVEL && slot.cash >= g.costs[slot.gear[g.id] - 1]);
     const canBuyQual = slot.ingredientQuality < MAX_UPGRADE_LEVEL && slot.cash >= INGREDIENT_QUALITY_COSTS[slot.ingredientQuality - 1];
     const canBuyHelper = HELPER_DEFS.some((h) => !slot.helpers[h.id] && slot.tier >= h.tierReq && slot.cash >= h.cost);
-    const showKitchenDot = canUpgradeVenue(slot) || canBuyGear || canBuyQual || canBuyHelper;
+    const canBuyStation = GRID ? GRID.canBuyAnyStation(slot) : false;
+    const gridNeedsFix = GRID ? !GRID.evaluate(slot).valid : false;
+    const showKitchenDot = canUpgradeVenue(slot) || canBuyGear || canBuyQual || canBuyHelper || canBuyStation || gridNeedsFix;
     document.getElementById('nav-dot-kitchen').style.display = showKitchenDot ? 'block' : 'none';
   }
 
-  function renderKitchenHub() {
+  function renderKitchenHub(preserveScroll = false) {
     const cuisineId = state.activeCuisine;
     if (!cuisineId || !CUISINE_MAP[cuisineId]) {
       renderTitleHub();
@@ -1705,6 +1712,7 @@
     updateNavDots(slot, cuisineId);
 
     const container = document.getElementById('kitchen-tab-content');
+    const prevScroll = container.scrollTop;
     if (currentTab === 'service') {
       container.innerHTML = renderServiceTab(cuisine, slot);
     } else if (currentTab === 'menu') {
@@ -1714,7 +1722,7 @@
     } else {
       container.innerHTML = renderTrophiesTab(cuisine, slot);
     }
-    container.scrollTop = 0;
+    container.scrollTop = preserveScroll ? prevScroll : 0;
   }
 
   function renderServiceTab(cuisine, slot) {
@@ -1727,6 +1735,10 @@
     const pct = nextTier
       ? Math.max(0, Math.min(100, ((slot.starRating - prevStars) / Math.max(0.1, reqStars - prevStars)) * 100))
       : Math.min(100, ((slot.starRating - 4.0) / 1.0) * 100);
+
+    const gridEval = GRID
+      ? GRID.evaluate(slot)
+      : { valid: true, flowScore: 50, baseOrders: 5, bonusOrders: 1, totalOrders: 6, conflicts: [], footstepCount: 4 };
 
     let criticBadgeHtml = '';
     if (criticInfo.ready) {
@@ -1753,6 +1765,21 @@
 
     const tierCap = TIER_STAR_CAPS[slot.tier] || 0.08;
 
+    const flowToneCls = !gridEval.valid ? 'invalid'
+      : gridEval.flowScore >= 80 ? 'great'
+      : gridEval.flowScore >= 60 ? 'good'
+      : gridEval.flowScore >= 35 ? 'ok' : 'low';
+
+    const conflictStatusHtml = !gridEval.valid
+      ? '<span class="svc-flow-badge bad">⚠ Walkway Blocked / Missing Gear</span>'
+      : gridEval.conflicts.length > 0
+        ? `<span class="svc-flow-badge bad">⚠ ${gridEval.conflicts.length} Red Conflict${gridEval.conflicts.length > 1 ? 's' : ''}</span>`
+        : `<span class="svc-flow-badge good">✨ Clean Flow · 👣 ${gridEval.footstepCount !== null ? gridEval.footstepCount : '—'} steps</span>`;
+
+    const launchBtnHtml = gridEval.valid
+      ? `<button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">🔔 OPEN FOR SERVICE (${gridEval.totalOrders} Orders)</button>`
+      : `<button class="btn btn-danger btn-block btn-service-go" id="fix-kitchen-btn">⚠️ FIX KITCHEN LAYOUT →</button>`;
+
     return `
       <div class="card">
         <div class="card-title-row">
@@ -1771,6 +1798,17 @@
         </div>
       </div>
 
+      <div class="card svc-flow-card ${gridEval.valid ? '' : 'invalid'}">
+        <div class="card-title-row">
+          <div class="card-title">📐 Kitchen Flow · <span class="kg-flow-score ${flowToneCls}">${gridEval.valid ? `${gridEval.flowScore}%` : 'FIX NEEDED'}</span></div>
+          <button type="button" class="btn btn-outline btn-xs" data-jump-kitchen="1">Edit Layout →</button>
+        </div>
+        <div class="svc-flow-meta">
+          <div class="svc-flow-line">Today's Line: <strong>${gridEval.baseOrders} Base</strong> + <strong style="color:#B45309;">${gridEval.bonusOrders} Flow</strong> = <strong>${gridEval.totalOrders} Orders</strong></div>
+          ${conflictStatusHtml}
+        </div>
+      </div>
+
       <div class="card card-gold">
         <div class="card-title-row">
           <div class="card-title">${evt.icon} Day ${slot.day} Forecast: ${escapeHtml(evt.name)}</div>
@@ -1786,11 +1824,9 @@
         <div class="special-strip">${specialChips}</div>
       </div>
 
-      <button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">
-        🔔 OPEN FOR SERVICE (2:00)
-      </button>
+      ${launchBtnHtml}
       <div class="muted" style="text-align:center;margin-top:8px;">
-        One order at a time · Fast serves = Blazing 2× tips · No rage-quits!
+        Clockless service · One order at a time · Stay out of the weeds to keep Flow Bonus Orders!
       </div>
     `;
   }
@@ -2057,7 +2093,10 @@
       `;
     }).join('');
 
+    const blueprintHtml = GRID ? GRID.renderKitchenBlueprint(cuisine, slot) : '';
+
     return `
+      ${blueprintHtml}
       ${venueCardHtml}
       <div class="card">
         <div class="card-title-row">
@@ -2413,10 +2452,25 @@
       meltedSloppy: false,
       meltDurationSec,
       lastMeltTickSound: 0,
+      inTheWeedsTriggered: false,
       mistakes: 0,
       flaws: [],
       flawKeys: []
     };
+  }
+
+  function formatServiceClock(currentNum, totalTickets) {
+    // Advances smoothly from 11:00 AM (660m) to 9:00 PM (1260m) across shift tickets
+    const total = Math.max(1, Number(totalTickets) || 1);
+    const cur = Math.max(1, Math.min(total, Number(currentNum) || 1));
+    const progress = total <= 1 ? 1 : (cur - 1) / (total - 1);
+    const rawMins = 660 + Math.round((progress * 600) / 5) * 5;
+    const clamped = Math.min(1260, Math.max(660, rawMins));
+    const h24 = Math.floor(clamped / 60);
+    const mins = clamped % 60;
+    const suffix = h24 >= 12 ? 'PM' : 'AM';
+    const h12 = h24 > 12 ? h24 - 12 : (h24 === 0 ? 12 : h24);
+    return `${h12}:${String(mins).padStart(2, '0')} ${suffix}`;
   }
 
   function armStepGuard(ms = 320) {
@@ -2453,9 +2507,21 @@
 
   function startShift() {
     SFX.unlock();
-    SFX.bell();
     const slot = getActiveSlot();
     const cuisine = CUISINE_MAP[state.activeCuisine];
+    const gridEval = GRID
+      ? GRID.evaluate(slot)
+      : { valid: true, flowScore: 50, baseOrders: 5, bonusOrders: 1, totalOrders: 6 };
+
+    if (!gridEval.valid) {
+      SFX.gridConflict();
+      currentTab = 'kitchen';
+      renderKitchenHub();
+      showToast('⚠️ Fix your Kitchen Layout before opening!');
+      return;
+    }
+
+    SFX.bell();
     const evt = EVENT_MAP[slot.todayEventId] || SHIFT_EVENTS[0];
     const criticInfo = getNextCriticForSlot(slot);
 
@@ -2463,7 +2529,13 @@
       cuisine,
       slot,
       evt,
-      timeLeft: SHIFT_DURATION_SEC,
+      flowScore: gridEval.flowScore,
+      baseOrders: gridEval.baseOrders,
+      initialBonusOrders: gridEval.bonusOrders,
+      bonusOrdersRemaining: gridEval.bonusOrders,
+      bonusOrdersLost: 0,
+      totalTickets: gridEval.totalOrders,
+      currentTicketNum: 0,
       lastTicketMode: false,
       paused: false,
       reacting: false,
@@ -2505,9 +2577,12 @@
 
   function spawnNextTicket() {
     if (!shift) return;
+    shift.currentTicketNum += 1;
+    shift.lastTicketMode = shift.currentTicketNum >= shift.totalTickets;
+
     let summonCritic = false;
     if (shift.criticScheduled && !shift.criticVisited) {
-      if (shift.ticketsServed >= 2 || shift.timeLeft <= 45) {
+      if (shift.ticketsServed >= 2 || shift.lastTicketMode) {
         summonCritic = true;
         shift.criticVisited = true;
       }
@@ -2526,6 +2601,8 @@
     } else if (shift.ticket.isSecret) {
       SFX.secretChime();
       showToast('🔮 Off-Menu Secret Request! +50% Tip!');
+    } else if (shift.lastTicketMode) {
+      showToast('🔔 LAST TICKET of the shift!');
     }
     renderTicketCard();
     initCurrentStep();
@@ -2604,15 +2681,16 @@
   function updateShiftHud() {
     if (!shift) return;
     const clockEl = document.getElementById('shift-clock');
+    const serviceTime = formatServiceClock(shift.currentTicketNum, shift.totalTickets);
+    const bonusBadge = shift.bonusOrdersRemaining > 0
+      ? `<span class="clock-bonus">+${shift.bonusOrdersRemaining}</span>`
+      : '';
     if (shift.lastTicketMode) {
-      clockEl.textContent = 'LAST TICKET!';
+      clockEl.innerHTML = `<span class="clock-time">9:00 PM</span><span class="clock-tickets">LAST TICKET!</span>`;
       clockEl.className = 'clock-pill last-ticket';
     } else {
-      const s = Math.max(0, Math.ceil(shift.timeLeft));
-      const m = Math.floor(s / 60);
-      const sec = String(s % 60).padStart(2, '0');
-      clockEl.textContent = `${m}:${sec}`;
-      clockEl.className = s <= 20 ? 'clock-pill warn' : 'clock-pill';
+      clockEl.innerHTML = `<span class="clock-time">${serviceTime}</span><span class="clock-tickets">Ticket ${shift.currentTicketNum}/${shift.totalTickets}${bonusBadge}</span>`;
+      clockEl.className = 'clock-pill';
     }
     const earned = Math.round(shift.baseCash + shift.tipCash + shift.specialBonusCash + shift.secretBonusCash);
     document.getElementById('shift-cash').textContent = `$${earned}`;
@@ -5496,7 +5574,7 @@
     shift.reacting = false;
     document.getElementById('shift-reaction-banner').classList.remove('active');
 
-    if (shift.lastTicketMode) {
+    if (shift.lastTicketMode || shift.ticketsServed >= shift.totalTickets) {
       finishShift();
     } else {
       spawnNextTicket();
@@ -5510,19 +5588,27 @@
     const dt = Math.min(0.08, Math.max(0, rawDt));
 
     if (!shift.paused && !shift.reacting) {
-      // 1. Shift Clock
-      if (!shift.lastTicketMode) {
-        shift.timeLeft -= dt;
-        if (shift.timeLeft <= 0) {
-          shift.timeLeft = 0;
-          shift.lastTicketMode = true;
-          showToast('⏰ 0:00 — Finish this Last Ticket!');
-        }
+      // 1. Forgiving Per-Order Pace Bar (~30% slower drain; zero rage-quits)
+      if (shift.ticket && shift.ticket.patience > 0) {
+        shift.ticket.patience = Math.max(0, shift.ticket.patience - dt * PATIENCE_DRAIN_MULT);
       }
 
-      // 2. Customer Patience (never rage-quits)
-      if (shift.ticket && shift.ticket.patience > 0) {
-        shift.ticket.patience = Math.max(0, shift.ticket.patience - dt);
+      // 1b. "In the Weeds" Bonus-Order Knock (never touches guaranteed Base Orders)
+      if (shift.ticket && !shift.ticket.inTheWeedsTriggered) {
+        const pRatio = shift.ticket.patience / Math.max(1, shift.ticket.maxPatience);
+        if (pRatio < 0.15) {
+          shift.ticket.inTheWeedsTriggered = true;
+          if (shift.bonusOrdersRemaining > 0 && shift.totalTickets > shift.currentTicketNum) {
+            shift.bonusOrdersRemaining -= 1;
+            shift.bonusOrdersLost += 1;
+            shift.totalTickets -= 1;
+            if (shift.currentTicketNum >= shift.totalTickets) {
+              shift.lastTicketMode = true;
+            }
+            SFX.weedsGroan();
+            showToast('⚠️ In the Weeds! A walk-in left (-1 Bonus Order)');
+          }
+        }
       }
 
       // 2b. Ice Cream Shop Live Melt Clock
@@ -5811,6 +5897,7 @@
       </div>
       ${dishesStripHtml}
       <div class="receipt-line"><span>Orders Served</span><strong>${s.ticketsServed} (${s.dishesServed} dishes)</strong></div>
+      <div class="receipt-line"><span>Kitchen Flow (${s.flowScore}%)</span><strong>${s.baseOrders} Base + ${s.initialBonusOrders} Flow${s.bonusOrdersLost > 0 ? ` (-${s.bonusOrdersLost} Weeds)` : ''}</strong></div>
       <div class="receipt-line"><span>Perfect / Good / Sloppy</span><strong>${s.perfects} / ${s.goods} / ${s.sloppies}</strong></div>
       <div class="receipt-line"><span>Best Shift Streak</span><strong>🔥 ${s.bestStreak}</strong></div>
       <div class="receipt-line"><span>Base Food Sales</span><strong>$${s.baseCash}</strong></div>
@@ -5896,6 +5983,25 @@
     const cuisineId = state.activeCuisine;
     const cuisine = CUISINE_MAP[cuisineId];
 
+    // Jump straight to Kitchen tab (Fix Kitchen Layout or Edit Layout button)
+    if (e.target.closest('#fix-kitchen-btn') || e.target.closest('[data-jump-kitchen]')) {
+      SFX.unlock();
+      SFX.uiClick();
+      currentTab = 'kitchen';
+      renderKitchenHub();
+      return;
+    }
+
+    // Spatial Kitchen Blueprint & Equipment Shop interactions
+    if (GRID && GRID.handleClick(e, cuisine, slot, {
+      saveState,
+      rerender: () => renderKitchenHub(true),
+      showToast,
+      SFX
+    })) {
+      return;
+    }
+
     // Pick Daily Special
     const specBtn = e.target.closest('[data-pick-special]');
     if (specBtn) {
@@ -5929,7 +6035,7 @@
       return;
     }
 
-    // Upgrade Venue Tier
+    // Upgrade Venue Tier (preserve placed stations safely inside expanded grid bounds)
     if (e.target.closest('#upgrade-venue-btn')) {
       if (!canUpgradeVenue(slot)) return;
       const nextTier = slot.tier + 1;
@@ -5938,9 +6044,14 @@
       SFX.upgrade();
       slot.cash -= req.cost;
       slot.tier = nextTier;
+      const gridMove = GRID ? GRID.ensureKitchenGrid(slot) : null;
       saveState();
       renderKitchenHub();
-      showToast(`🎉 Welcome to ${cuisine.venues[nextTier - 1]} (Tier ${nextTier})!`);
+      if (gridMove && gridMove.displaced.length > 0) {
+        showToast(`🎉 Welcome to ${cuisine.venues[nextTier - 1]}! Check your tray for moved gear.`);
+      } else {
+        showToast(`🎉 Welcome to ${cuisine.venues[nextTier - 1]} (Tier ${nextTier})!`);
+      }
       return;
     }
 
