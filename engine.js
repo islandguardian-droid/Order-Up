@@ -1,17 +1,18 @@
-/* Order Up — Core Game Engine (v2.1.0)
- * Morning Market & Cold-Chain Pantry, Equipment-Gated Menu, Spatial Kitchen Blueprint,
- * Clockless Ticket-Driven Service, Modular 20-cuisine registry, Transparent PNG Stacker & 6 Spins.
+/* Order Up — Core Game Engine (v2.2.0)
+ * Trash Can & Dish Pit Split, Table X! Drop-Off, 4 Closing Chores & Staff Brigade Payroll,
+ * Morning Market & Cold-Chain Pantry, Spatial Kitchen Blueprint, Clockless Service & 6 Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v2.2.0';
   const SAVE_KEY = 'order_up_v1_save';
   const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
   const PATIENCE_DRAIN_MULT = 0.70;
   const MAX_UPGRADE_LEVEL = 10;
   const GRID = window.OUB_GRID || null;
   const MARKET = window.OUB_MARKET || null;
+  const CHORES = window.OUB_CHORES || null;
 
   const SFX = window.SFX || {
     unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
@@ -22,7 +23,10 @@
     salsaSplash() {}, knifeShing() {}, scoopPop() {}, meltDrip() {},
     stirSwirl() {}, tortillaFold() {},
     gridPlace() {}, gridRotate() {}, gridConflict() {}, weedsGroan() {},
-    crateBuy() {}, eightySix() {}, spoilThud() {}
+    crateBuy() {}, eightySix() {}, spoilThud() {},
+    tableDeliver() {}, wrongTable() {}, spongeScrub() {}, spraySpritz() {},
+    squeegeeSwipe() {}, dumpsterThump() {}, busClatter() {}, plungerPop() {},
+    flushChime() {}, spotlessSparkle() {}
   };
 
   /* =====================================================================
@@ -540,6 +544,10 @@
       gear: { knives: 1, heat: 1, spout: 1, lamp: 1 },
       ingredientQuality: 1,
       helpers: { prepCook: false, busser: false, expediter: false },
+      staff: CHORES ? CHORES.createDefaultStaff() : {},
+      pendingChorePenalty: 0,
+      spotlessOpen: false,
+      dirtyBathroom: false,
       kitchenGrid: GRID ? GRID.createStarterGrid(1) : null,
       pantry: null,
       market: null,
@@ -561,6 +569,7 @@
       }
     };
     if (MARKET) MARKET.ensureSlotMarket(slot, cuisineId, GRID ? GRID.evaluate(slot) : null);
+    if (CHORES) CHORES.ensureSlotChores(slot);
     return slot;
   }
 
@@ -590,6 +599,11 @@
         slot.gear[k] = Math.min(MAX_UPGRADE_LEVEL, Math.max(1, Number(slot.gear[k]) || 1));
       }
       slot.helpers = Object.assign({}, fresh.helpers, cur.helpers || {});
+      slot.staff = (cur.staff && typeof cur.staff === 'object') ? cur.staff : fresh.staff;
+      slot.pendingChorePenalty = Number(cur.pendingChorePenalty) || 0;
+      slot.spotlessOpen = !!cur.spotlessOpen;
+      slot.dirtyBathroom = !!cur.dirtyBathroom;
+      if (CHORES) CHORES.ensureSlotChores(slot);
       slot.stats = Object.assign({}, fresh.stats, cur.stats || {});
       if (!Array.isArray(slot.unlockedDishes)) slot.unlockedDishes = [];
       const t1Main = DISHES.find((d) => d.cuisine === c.id && d.type === 'main' && d.tier === 1);
@@ -1484,7 +1498,9 @@
   }
 
   function getHiredHelpersCount(slot) {
-    return HELPER_DEFS.filter((h) => !!slot.helpers[h.id]).length;
+    const legacy = HELPER_DEFS.filter((h) => !!slot.helpers[h.id]).length;
+    const brigade = CHORES ? CHORES.getHiredStaffCount(slot) : 0;
+    return legacy + brigade;
   }
 
   function getDishUnlockTier(dish) {
@@ -1690,7 +1706,8 @@
 
     const canBuyGear = GEAR_DEFS.some((g) => slot.gear[g.id] < MAX_UPGRADE_LEVEL && slot.cash >= g.costs[slot.gear[g.id] - 1]);
     const canBuyQual = slot.ingredientQuality < MAX_UPGRADE_LEVEL && slot.cash >= INGREDIENT_QUALITY_COSTS[slot.ingredientQuality - 1];
-    const canBuyHelper = HELPER_DEFS.some((h) => !slot.helpers[h.id] && slot.tier >= h.tierReq && slot.cash >= h.cost);
+    const canBuyHelper = HELPER_DEFS.some((h) => !slot.helpers[h.id] && slot.tier >= h.tierReq && slot.cash >= h.cost)
+      || (CHORES ? CHORES.canBuyAnyStaff(slot) : false);
     const canBuyStation = GRID ? GRID.canBuyAnyStation(slot) : false;
     const gridNeedsFix = GRID ? !GRID.evaluate(slot).valid : false;
     const showKitchenDot = canUpgradeVenue(slot) || canBuyGear || canBuyQual || canBuyHelper || canBuyStation || gridNeedsFix;
@@ -1749,6 +1766,7 @@
       ? GRID.evaluate(slot)
       : { valid: true, flowScore: 50, baseOrders: 5, bonusOrders: 1, totalOrders: 6, conflicts: [], footstepCount: 4 };
     if (MARKET) MARKET.ensureSlotMarket(slot, cuisine.id, gridEval);
+    if (CHORES) CHORES.ensureSlotChores(slot);
 
     let criticBadgeHtml = '';
     if (criticInfo.ready) {
@@ -1794,15 +1812,27 @@
         ? `<span class="svc-flow-badge bad">⚠ ${gridEval.conflicts.length} Red Conflict${gridEval.conflicts.length > 1 ? 's' : ''}</span>`
         : `<span class="svc-flow-badge good">✨ Clean Flow · 👣 ${gridEval.footstepCount !== null ? gridEval.footstepCount : '—'} steps</span>`;
 
+    const orderCalc = CHORES
+      ? CHORES.computeEffectiveOrderCount(gridEval, slot)
+      : { baseTotal: gridEval.totalOrders, penalty: 0, effectiveTotal: gridEval.totalOrders, actualReduction: 0 };
+
+    const choreBannersHtml = CHORES ? CHORES.renderServiceBanners(slot, gridEval) : '';
+
     const marketClipboardHtml = MARKET
       ? MARKET.renderMorningClipboard(cuisine, slot, gridEval, DISH_MAP)
       : '';
 
     const launchBtnHtml = gridEval.valid
-      ? `<button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">🔔 OPEN FOR SERVICE (${gridEval.totalOrders} Orders)</button>`
+      ? `<button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">🔔 OPEN FOR SERVICE (${orderCalc.effectiveTotal} Orders)</button>`
       : `<button class="btn btn-danger btn-block btn-service-go" id="fix-kitchen-btn">⚠️ FIX KITCHEN LAYOUT →</button>`;
 
+    const catchUpTag = orderCalc.actualReduction > 0
+      ? ` − <strong style="color:#B91C1C;">${orderCalc.actualReduction} Catch-Up</strong>`
+      : '';
+
     return `
+      ${choreBannersHtml}
+
       <div class="card">
         <div class="card-title-row">
           <div class="card-title">Venue Ladder · Tier ${slot.tier} / 5</div>
@@ -1826,7 +1856,7 @@
           <button type="button" class="btn btn-outline btn-xs" data-jump-kitchen="1">Edit Layout →</button>
         </div>
         <div class="svc-flow-meta">
-          <div class="svc-flow-line">Today's Line: <strong>${gridEval.baseOrders} Base</strong> + <strong style="color:#B45309;">${gridEval.bonusOrders} Flow</strong> = <strong>${gridEval.totalOrders} Orders</strong></div>
+          <div class="svc-flow-line">Today's Line: <strong>${gridEval.baseOrders} Base</strong> + <strong style="color:#B45309;">${gridEval.bonusOrders} Flow</strong>${catchUpTag} = <strong>${orderCalc.effectiveTotal} Orders</strong></div>
           ${conflictStatusHtml}
         </div>
       </div>
@@ -2127,10 +2157,12 @@
     }).join('');
 
     const blueprintHtml = GRID ? GRID.renderKitchenBlueprint(cuisine, slot) : '';
+    const staffBrigadeHtml = CHORES ? CHORES.renderStaffRoster(slot) : '';
 
     return `
       ${blueprintHtml}
       ${venueCardHtml}
+      ${staffBrigadeHtml}
       <div class="card">
         <div class="card-title-row">
           <div class="card-title">🛠️ Kitchen Gear</div>
@@ -2161,7 +2193,7 @@
 
       <div class="card">
         <div class="card-title-row">
-          <div class="card-title">🤝 Passive Helpers</div>
+          <div class="card-title">🤝 Line Boosters (One-Time)</div>
           <span class="muted">Unlock at Tier 3+</span>
         </div>
         ${helperRows}
@@ -2627,6 +2659,22 @@
     SFX.bell();
     const evt = EVENT_MAP[slot.todayEventId] || SHIFT_EVENTS[0];
     const criticInfo = getNextCriticForSlot(slot);
+    if (CHORES) CHORES.ensureSlotChores(slot);
+
+    const orderCalc = CHORES
+      ? CHORES.computeEffectiveOrderCount(gridEval, slot)
+      : { baseTotal: gridEval.totalOrders, penalty: 0, effectiveTotal: gridEval.totalOrders, actualReduction: 0 };
+    const effectiveTotal = orderCalc.effectiveTotal;
+    const effectiveBase = Math.min(gridEval.baseOrders, effectiveTotal);
+    const effectiveBonus = Math.max(0, effectiveTotal - effectiveBase);
+
+    const shiftSpotlessOpen = !!slot.spotlessOpen;
+    const shiftDirtyBathroom = !!slot.dirtyBathroom;
+    // Consume morning chore flags once shift starts
+    slot.pendingChorePenalty = 0;
+    slot.spotlessOpen = false;
+    slot.dirtyBathroom = false;
+    saveState();
 
     shift = {
       cuisine,
@@ -2636,11 +2684,17 @@
       forecast: MARKET ? MARKET.getForecast(slot) : null,
       soldOutEarly: false,
       flowScore: gridEval.flowScore,
-      baseOrders: gridEval.baseOrders,
-      initialBonusOrders: gridEval.bonusOrders,
-      bonusOrdersRemaining: gridEval.bonusOrders,
+      baseOrders: effectiveBase,
+      initialBonusOrders: effectiveBonus,
+      bonusOrdersRemaining: effectiveBonus,
       bonusOrdersLost: 0,
-      totalTickets: gridEval.totalOrders,
+      choreOrderReduction: orderCalc.actualReduction,
+      spotlessOpen: shiftSpotlessOpen,
+      spotlessUsed: false,
+      dirtyBathroom: shiftDirtyBathroom,
+      bathroomRoastApplied: false,
+      tableRunHandle: null,
+      totalTickets: effectiveTotal,
       currentTicketNum: 0,
       lastTicketMode: false,
       paused: false,
@@ -2673,6 +2727,8 @@
     document.getElementById('shift-reaction-banner').classList.remove('active');
     document.getElementById('modal-pause').classList.remove('active');
     document.getElementById('modal-receipt').classList.remove('active');
+    const choresModal = document.getElementById('modal-chores');
+    if (choresModal) choresModal.classList.remove('active');
     syncStageBackdrop(slot.tier, false);
 
     showScreen('screen-shift');
@@ -5439,15 +5495,25 @@
     }
   }
 
-  /* ---- QTE 7: SERVE (320ms Ghost-Tap Guard + Finished Dish Reveal) ---- */
+  /* ---- QTE 7: SERVE (320ms Ghost-Tap Guard + Finished Dish Reveal + Tier 2+ Table X!) ---- */
   function initServeStep() {
     armStepGuard(320);
+    if (shift && shift.tableRunHandle) {
+      shift.tableRunHandle.destroy();
+      shift.tableRunHandle = null;
+    }
     const t = shift.ticket;
     shift.qte = { type: 'serve', served: false };
     const anySloppy = t.items.some((it) => it.quality === 'sloppy') || t.mistakes > 0;
     syncStageBackdrop(shift.slot.tier, anySloppy);
 
-    document.getElementById('stage-dish-name').textContent = 'Order Up! Ready to Pass';
+    const useTableRun = !!(CHORES && CHORES.shouldUseTableRun(shift.slot, shift.gridEval));
+    const waiterActive = !!(shift.slot.tier >= 2 && CHORES && CHORES.isStaffOnDuty(shift.slot, 'waiter'));
+    const waiterTable = waiterActive ? CHORES.getWaiterTableNumber(shift.slot.tier) : null;
+
+    document.getElementById('stage-dish-name').textContent = useTableRun
+      ? 'Order Up! Run to Dining Table'
+      : 'Order Up! Ready to Pass';
     document.getElementById('stage-step-pill').textContent = `${t.items.length} item${t.items.length > 1 ? 's' : ''}`;
 
     const traySize = t.items.length === 1 ? 124 : t.items.length === 2 ? 96 : 76;
@@ -5459,12 +5525,38 @@
     bounceStage();
 
     const zone = document.getElementById('shift-qte-zone');
+
+    // Tier 2+ without active Waiter: mount interactive "Table X!" portrait floorplan drop-off
+    if (useTableRun) {
+      shift.tableRunHandle = CHORES.mountTableRun({
+        zoneEl: zone,
+        tier: shift.slot.tier,
+        gridEval: shift.gridEval,
+        isStepGuarded: () => isStepGuarded(),
+        isPaused: () => !shift || shift.paused || shift.reacting,
+        SFX,
+        onComplete: (deliveryResult) => {
+          if (!shift || !shift.qte || shift.qte.served) return;
+          shift.qte.served = true;
+          shift.tableRunHandle = null;
+          SFX.unlock();
+          completeTicketServe(deliveryResult);
+        }
+      });
+      return;
+    }
+
+    const waiterBadgeHtml = waiterActive
+      ? `<div class="waiter-run-badge">🛎️ Waiter running it to Table ${waiterTable}!</div>`
+      : '';
+
     zone.innerHTML = `
       <div class="serve-tray-box" id="serve-swipe-area">
+        ${waiterBadgeHtml}
         <div class="swipe-hint">▲ Swipe Up OR Tap Bell to Serve ▲</div>
         <button class="qte-big-pad qte-serve-pad" id="qte-serve-btn" type="button">
           <span>🔔 DING! SERVE</span>
-          <small>Slide tray up or tap to ring bell</small>
+          <small>${waiterActive ? `Waiter handles Table ${waiterTable} drop-off` : 'Slide tray up or tap to ring bell'}</small>
         </button>
       </div>
     `;
@@ -5478,7 +5570,7 @@
       if (!shift || shift.paused || shift.reacting || isStepGuarded() || !shift.qte || shift.qte.served) return;
       shift.qte.served = true;
       SFX.unlock();
-      completeTicketServe();
+      completeTicketServe(waiterActive ? { outcome: 'waiter', tableNum: waiterTable } : null);
     };
 
     swipeArea.addEventListener('pointerdown', (e) => {
@@ -5528,20 +5620,37 @@
     });
   }
 
-  function completeTicketServe() {
+  function downgradeQuality(q) {
+    if (q === 'perfect') return 'good';
+    return 'sloppy';
+  }
+
+  function completeTicketServe(deliveryResult = null) {
     const t = shift.ticket;
     const slot = shift.slot;
     const evt = shift.evt;
-    SFX.bell();
+    if (!deliveryResult || deliveryResult.outcome === 'waiter') {
+      SFX.bell();
+    }
 
     const anySloppy = t.items.some((it) => it.quality === 'sloppy') || t.mistakes > 0;
     const allPerfect = !anySloppy && t.items.every((it) => it.quality === 'perfect');
-    const quality = anySloppy ? 'sloppy' : (allPerfect ? 'perfect' : 'good');
+    let quality = anySloppy ? 'sloppy' : (allPerfect ? 'perfect' : 'good');
+    let forceResetStreak = false;
+
+    if (deliveryResult && deliveryResult.outcome === 'wrong_table') {
+      quality = downgradeQuality(quality);
+      forceResetStreak = true;
+      if (!t.flaws.includes('Wrong Table')) t.flaws.unshift('Wrong Table');
+    } else if (deliveryResult && deliveryResult.outcome === 'chilly') {
+      quality = downgradeQuality(quality);
+      if (!t.flaws.includes('Chilly Plate')) t.flaws.push('Chilly Plate');
+    }
 
     const ratio = Math.max(0, Math.min(1, t.patience / t.maxPatience));
     const pt = getPatienceTier(ratio);
 
-    if (quality === 'sloppy') {
+    if (quality === 'sloppy' || forceResetStreak) {
       shift.streak = 0;
     } else {
       shift.streak++;
@@ -5571,6 +5680,7 @@
     let tipTotal = 0;
     let secretExtra = 0;
     let brainFreezeBonus = 0;
+    let spotlessBonus = 0;
     if (quality !== 'sloppy') {
       const qualFactor = quality === 'perfect' ? 0.34 : 0.22;
       const archTip = t.isCritic ? 1.5 : (t.archetype ? t.archetype.tipMult : 1.0);
@@ -5578,6 +5688,12 @@
       const eventTipBonus = (pt.name === 'BLAZING' || evt.id === 'date_night') ? (1 + (evt.blazingTipBonus || 0)) : 1.0;
       const forecastTipMult = 1 + ((shift.forecast && shift.forecast.tipBonus) || 0);
       tipTotal = Math.round(baseTotal * qualFactor * pt.mult * archTip * streakMult * eventTipBonus * forecastTipMult);
+
+      // Spotless Open (+20% 1st ticket tip)
+      if (shift.spotlessOpen && !shift.spotlessUsed) {
+        spotlessBonus = Math.max(1, Math.round(tipTotal * 0.20));
+        tipTotal += spotlessBonus;
+      }
 
       // Ice Cream Brain-Freeze Fresh mini tip bonus (<50% melt)
       if (shift.cuisine.id === 'icecream' && (t.melt || 0) < 0.50) {
@@ -5589,6 +5705,9 @@
       if (t.isSecret) {
         secretExtra = Math.max(Math.round(baseTotal * 0.50), Math.round(tipTotal * 0.50));
       }
+    }
+    if (shift.spotlessOpen && !shift.spotlessUsed) {
+      shift.spotlessUsed = true;
     }
 
     // Secret Menu permanent discovery on Good or Perfect serve
@@ -5604,7 +5723,7 @@
       }
     }
 
-    // Critic & Customer Quotes (with targeted cuisine-spin roasts on Sloppy)
+    // Critic & Customer Quotes (with targeted cuisine-spin, wrong-table & dirty-bathroom roasts)
     let quote = '';
     if (t.isCritic) {
       const passed = quality !== 'sloppy';
@@ -5612,12 +5731,21 @@
       if (passed) {
         tipTotal += Math.round(baseTotal * 0.8);
       }
+      if (shift.dirtyBathroom && CHORES) {
+        const bathRoast = CHORES.getBathroomRoast();
+        quote = `${quote} ${bathRoast}`;
+        tipTotal = Math.max(0, Math.round(tipTotal * 0.78));
+        shift.bathroomRoastApplied = true;
+      }
       shift.criticResult = {
         passed,
         critic: t.critic,
         quote,
-        targetTier: shift.criticInfo.nextTier
+        targetTier: shift.criticInfo.nextTier,
+        bathroomRoast: shift.bathroomRoastApplied
       };
+    } else if (deliveryResult && deliveryResult.outcome === 'wrong_table') {
+      quote = deliveryResult.roast || 'Wrong table! Someone else just stole their dinner, chef!';
     } else if (quality === 'sloppy') {
       const firstKey = t.flawKeys[0];
       if (firstKey && SPECIFIC_ROASTS[firstKey]) {
@@ -5640,7 +5768,7 @@
     shift.specialBonusCash += specialExtra;
     shift.secretBonusCash += secretExtra;
 
-    if (quality !== 'sloppy') {
+    if (quality !== 'sloppy' && !forceResetStreak) {
       SFX.cash(shift.streak);
     } else {
       SFX.sloppy();
@@ -5655,7 +5783,9 @@
 
     const badgeText = t.isCritic
       ? (quality === 'sloppy' ? 'CRITIC UNIMPRESSED!' : '★ CRITIC PASSED! ★')
-      : (quality === 'perfect' ? 'PERFECT SERVE!' : quality === 'good' ? 'GOOD SERVE!' : `SLOPPY (${t.flaws[0] || 'Messy'})`);
+      : (deliveryResult && deliveryResult.outcome === 'wrong_table')
+        ? `WRONG TABLE! (${quality.toUpperCase()})`
+        : (quality === 'perfect' ? 'PERFECT SERVE!' : quality === 'good' ? 'GOOD SERVE!' : `SLOPPY (${t.flaws[0] || 'Messy'})`);
 
     document.getElementById('react-badge').textContent = badgeText;
     document.getElementById('react-avatar').innerHTML = renderCustomerPortrait(t.appearance, quality);
@@ -5684,11 +5814,16 @@
 
     const bonusPill = document.getElementById('react-bonus-pill');
     if (bonusPill) {
-      if (brainFreezeBonus > 0) {
-        bonusPill.textContent = `❄️ Brain-Freeze Fresh (+$${brainFreezeBonus})`;
-        bonusPill.style.display = 'inline-block';
-      } else if (shift.cuisine.id === 'japanese' && shift.streak >= 5 && quality !== 'sloppy') {
-        bonusPill.textContent = '✨ Omakase Precision Streak (+15% Ceiling)';
+      const notes = [];
+      if (spotlessBonus > 0) notes.push(`✨ Spotless Open (+$${spotlessBonus})`);
+      if (deliveryResult && deliveryResult.outcome === 'hot') notes.push('🔥 Piping Hot!');
+      else if (deliveryResult && deliveryResult.outcome === 'chilly') notes.push('❄️ Arrived Chilly (-1 tier)');
+      else if (deliveryResult && deliveryResult.outcome === 'waiter') notes.push(`🛎️ Waiter → T${deliveryResult.tableNum}`);
+      if (brainFreezeBonus > 0) notes.push(`❄️ Brain-Freeze (+$${brainFreezeBonus})`);
+      else if (shift.cuisine.id === 'japanese' && shift.streak >= 5 && quality !== 'sloppy') notes.push('✨ Omakase Streak');
+
+      if (notes.length > 0) {
+        bonusPill.textContent = notes.join(' · ');
         bonusPill.style.display = 'inline-block';
       } else {
         bonusPill.style.display = 'none';
@@ -5933,6 +6068,10 @@
     if (shift) {
       if (shift.rafId) cancelAnimationFrame(shift.rafId);
       clearTimeout(shift.autoNextTimer);
+      if (shift.tableRunHandle) {
+        try { shift.tableRunHandle.destroy(); } catch (_) {}
+        shift.tableRunHandle = null;
+      }
     }
   }
 
@@ -5959,6 +6098,9 @@
     if (s.criticResult && s.criticResult.passed) {
       gain = Math.min(tierCap, gain + 0.02);
     }
+    if (s.bathroomRoastApplied) {
+      gain = Math.max(0, gain - 0.02);
+    }
     return Math.round(gain * 100) / 100;
   }
 
@@ -5967,10 +6109,33 @@
     stopShiftEngine();
 
     const s = shift;
+    shift = null;
+    const slot = s.slot;
+    const cuisine = s.cuisine;
+    const gridEval = s.gridEval || (GRID ? GRID.evaluate(slot) : null);
+
+    // Hand off shift close to Closing Time Checklist (optional chores; skip anytime)
+    if (CHORES && typeof CHORES.openClosingModal === 'function') {
+      CHORES.openClosingModal({
+        slot,
+        cuisine,
+        gridEval,
+        SFX,
+        onFinish: (closingSummary) => {
+          finalizeShiftReceipt(s, closingSummary);
+        }
+      });
+    } else {
+      finalizeShiftReceipt(s, null);
+    }
+  }
+
+  function finalizeShiftReceipt(s, closingSummary) {
     const slot = s.slot;
     const cuisine = s.cuisine;
     const gridEval = s.gridEval || (GRID ? GRID.evaluate(slot) : null);
     const totalEarned = Math.round(s.baseCash + s.tipCash + s.specialBonusCash + s.secretBonusCash);
+    const tableTips = Math.max(0, Math.round((closingSummary && closingSummary.tableTipsEarned) || 0));
     const supplySpend = Math.round((slot.market && slot.market.shiftSupplySpend) || 0);
     const oldStars = slot.starRating;
     const shiftStarGain = computeShiftStarGain(s);
@@ -5982,7 +6147,10 @@
       SFX.spoilThud();
     }
 
-    slot.cash += totalEarned;
+    slot.cash += totalEarned + tableTips;
+    // Settle Staff Brigade daily shift payroll (clamped >= $0; excess covered from tip jar)
+    const payrollInfo = CHORES ? CHORES.settleShiftPayroll(slot) : { totalWage: 0, paidFromCash: 0, tipJarCovered: 0, onDutyList: [] };
+
     slot.starRating = newStars;
     slot.day += 1;
     slot.todayEventId = rollNextEvent(slot.todayEventId);
@@ -5994,8 +6162,8 @@
     slot.stats.perfects += s.perfects;
     slot.stats.goods += s.goods;
     slot.stats.sloppies += s.sloppies;
-    slot.stats.totalEarned += totalEarned;
-    if (totalEarned > slot.stats.bestShiftCash) slot.stats.bestShiftCash = totalEarned;
+    slot.stats.totalEarned += totalEarned + tableTips;
+    if (totalEarned + tableTips > slot.stats.bestShiftCash) slot.stats.bestShiftCash = totalEarned + tableTips;
     if (s.bestStreak > slot.stats.bestStreak) slot.stats.bestStreak = s.bestStreak;
 
     if (s.criticResult && s.criticResult.passed) {
@@ -6045,9 +6213,20 @@
       ? `<div class="receipt-soldout-banner">🎉 SOLD OUT! Closing Early — 100% of earnings &amp; stars kept!</div>`
       : '';
 
-    const pnlHtml = MARKET
-      ? MARKET.renderReceiptPnL(totalEarned, supplySpend, spoilage, cuisine.id)
-      : `<div class="receipt-line total"><span>SHIFT TOTAL</span><span>+$${totalEarned}</span></div>`;
+    const pnlHtml = CHORES
+      ? CHORES.renderReceiptPnL({
+          grossRevenue: totalEarned,
+          supplySpend,
+          payrollInfo,
+          tableTips,
+          spoilage,
+          cuisineId: cuisine.id,
+          marketApi: MARKET,
+          closingSummary
+        })
+      : (MARKET
+          ? MARKET.renderReceiptPnL(totalEarned, supplySpend, spoilage, cuisine.id)
+          : `<div class="receipt-line total"><span>SHIFT TOTAL</span><span>+$${totalEarned}</span></div>`);
 
     const starDiff = Math.round((newStars - oldStars) * 100) / 100;
     const starDiffStr = starDiff >= 0 ? `+${starDiff.toFixed(2)}` : starDiff.toFixed(2);
@@ -6061,7 +6240,7 @@
       ${soldOutBannerHtml}
       ${dishesStripHtml}
       <div class="receipt-line"><span>Orders Served</span><strong>${s.ticketsServed} (${s.dishesServed} dishes)</strong></div>
-      <div class="receipt-line"><span>Kitchen Flow (${s.flowScore}%)</span><strong>${s.baseOrders} Base + ${s.initialBonusOrders} Flow${s.bonusOrdersLost > 0 ? ` (-${s.bonusOrdersLost} Weeds)` : ''}</strong></div>
+      <div class="receipt-line"><span>Kitchen Flow (${s.flowScore}%)</span><strong>${s.baseOrders} Base + ${s.initialBonusOrders} Flow${s.bonusOrdersLost > 0 ? ` (-${s.bonusOrdersLost} Weeds)` : ''}${s.choreOrderReduction > 0 ? ` (-${s.choreOrderReduction} Catch-Up)` : ''}</strong></div>
       <div class="receipt-line"><span>Perfect / Good / Sloppy</span><strong>${s.perfects} / ${s.goods} / ${s.sloppies}</strong></div>
       <div class="receipt-line"><span>Best Shift Streak</span><strong>🔥 ${s.bestStreak}</strong></div>
       <div class="receipt-line"><span>Base Food Sales</span><strong>$${s.baseCash}</strong></div>
@@ -6077,7 +6256,6 @@
       </button>
     `;
 
-    shift = null;
     document.getElementById('modal-receipt').classList.add('active');
     document.getElementById('receipt-close-btn').addEventListener('click', () => {
       SFX.uiClick();
@@ -6262,6 +6440,16 @@
       saveState();
       renderKitchenHub();
       showToast(`🥩 Ingredient Quality Lv ${slot.ingredientQuality}! Prices boosted!`);
+      return;
+    }
+
+    // Staff Brigade (Hire + On/Off Duty toggle)
+    if (CHORES && CHORES.handleKitchenClick(e, slot, {
+      saveState,
+      rerender: () => renderKitchenHub(true),
+      showToast,
+      SFX
+    })) {
       return;
     }
 

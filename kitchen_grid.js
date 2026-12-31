@@ -150,7 +150,7 @@
       starter: true,
       tierReq: 1,
       cost: 0,
-      tip: 'Touch Prep (+10) & Dish Pit (+8). Keep off Hot cookers (-15 Splash Hazard)!',
+      tip: 'Touch Prep (+10), Trash (+6) & Dish Pit (+8). Keep off Hot cookers (-15 Splash Hazard)!',
       skins: {
         american: { name: 'Prep & Wash Sink', short: 'Sink', icon: '🚰' },
         mexican:  { name: 'Prep & Wash Sink', short: 'Sink', icon: '🚰' },
@@ -158,6 +158,26 @@
         pizza:    { name: 'Prep & Wash Sink', short: 'Sink', icon: '🚰' },
         japanese: { name: 'Prep & Wash Sink', short: 'Sink', icon: '🚰' },
         icecream: { name: 'Scoop & Wash Sink', short: 'Sink', icon: '🚰' }
+      }
+    },
+    {
+      id: 'trash',
+      shape: [[0, 0]],
+      shapeLabel: '1×1',
+      tags: ['waste', 'trash'],
+      category: 'trash',
+      required: true,
+      starter: true,
+      tierReq: 1,
+      cost: 0,
+      tip: 'Touch Prep (+8), Sink (+6), or Back Door (+8 T3+). Avoid Pass/Door (-18) & Hot (-12)!',
+      skins: {
+        american: { name: 'Trash Can', short: 'Trash', icon: '🗑️' },
+        mexican:  { name: 'Trash Can', short: 'Trash', icon: '🗑️' },
+        italian:  { name: 'Kitchen Bin', short: 'Trash', icon: '🗑️' },
+        pizza:    { name: 'Trash Can', short: 'Trash', icon: '🗑️' },
+        japanese: { name: 'Kitchen Bin', short: 'Trash', icon: '🗑️' },
+        icecream: { name: 'Trash Can', short: 'Trash', icon: '🗑️' }
       }
     },
     {
@@ -213,7 +233,7 @@
       tierReq: 2,
       cost: 420,
       shopDesc: 'Extra hot line station for flexible Pass/Prep layouts. Avoid Cold, Sink & Door.',
-      tip: 'Hot line station: links with Prep & Pass, avoid Cold/Sink/Door.',
+      tip: 'Hot line station: links with Prep & Pass, avoid Cold/Sink/Door/Trash.',
       skins: {
         american: { name: 'Deep Fryer', short: 'Fryer', icon: '🍟' },
         mexican:  { name: 'Churro & Taco Fryer', short: 'Fryer', icon: '🍳' },
@@ -227,21 +247,21 @@
       id: 'dish_pit',
       shape: [[0, 0]],
       shapeLabel: '1×1',
-      tags: ['waste'],
+      tags: ['waste', 'dishes'],
       category: 'waste',
       required: false,
       starter: false,
       tierReq: 2,
       cost: 240,
-      shopDesc: 'Place touching Sink (+8% Flow), but away from Pass & Dining Door (-18 Funk Zone).',
-      tip: 'Touch Sink (+8). Keep away from Pass & Dining Door (-18 Funk Zone)!',
+      shopDesc: 'Dirty-dish station: touch Sink (+8% Flow & faster dish scrub), keep off Pass/Door (-18).',
+      tip: 'Touch Sink (+8 & speeds up nightly Clean Dishes!). Avoid Pass & Door (-18 Funk Zone)!',
       skins: {
-        american: { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' },
-        mexican:  { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' },
-        italian:  { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' },
-        pizza:    { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' },
-        japanese: { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' },
-        icecream: { name: 'Dish Pit & Trash', short: 'Dish Pit', icon: '🗑️' }
+        american: { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' },
+        mexican:  { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' },
+        italian:  { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' },
+        pizza:    { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' },
+        japanese: { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' },
+        icecream: { name: 'Dish Pit', short: 'Dish Pit', icon: '🍽️' }
       }
     },
     {
@@ -360,11 +380,12 @@
   function getBaselineStarterPlacements(tier) {
     const t = Math.min(5, Math.max(1, Number(tier) || 1));
     if (t === 1) {
-      // 5x3, Pass (2,0): Valid, 0 conflicts, ~36% Flow -> clear room to optimize!
+      // 5x3, Pass (2,0): Valid, 0 conflicts, open walkway + room to optimize!
       return [
         { id: 'prep', col: 0, row: 0, rot: 0 },
         { id: 'cooker', col: 3, row: 0, rot: 0 },
         { id: 'fridge', col: 0, row: 2, rot: 0 },
+        { id: 'trash', col: 3, row: 2, rot: 0 },
         { id: 'sink', col: 4, row: 2, rot: 0 }
       ];
     }
@@ -374,32 +395,36 @@
         { id: 'prep', col: 0, row: 0, rot: 0 },
         { id: 'cooker', col: 1, row: 2, rot: 0 },
         { id: 'fridge', col: 0, row: 3, rot: 0 },
-        { id: 'sink', col: 3, row: 3, rot: 0 }
+        { id: 'sink', col: 3, row: 3, rot: 0 },
+        { id: 'trash', col: 4, row: 3, rot: 0 }
       ];
     }
     if (t === 3) {
-      // 6x5, Pass (2,0), Door (5,1), Pillar (3,2)
+      // 6x5, Pass (2,0), Door (5,1), Pillar (3,2), Back Door (1,4)
       return [
         { id: 'prep', col: 0, row: 0, rot: 0 },
         { id: 'cooker', col: 3, row: 0, rot: 0 },
         { id: 'fridge', col: 0, row: 3, rot: 0 },
+        { id: 'trash', col: 2, row: 4, rot: 0 },
         { id: 'sink', col: 4, row: 4, rot: 0 }
       ];
     }
     if (t === 4) {
-      // 6x6, Pass (2,0), Door (5,1), Pillars (2,3),(4,4)
+      // 6x6, Pass (2,0), Door (5,1), Pillars (2,3),(4,4), Back Door (1,5)
       return [
         { id: 'prep', col: 0, row: 0, rot: 0 },
         { id: 'cooker', col: 3, row: 0, rot: 0 },
         { id: 'fridge', col: 0, row: 4, rot: 0 },
+        { id: 'trash', col: 2, row: 5, rot: 0 },
         { id: 'sink', col: 5, row: 5, rot: 0 }
       ];
     }
-    // Tier 5: 7x6, Pass (3,0), Door (6,1), Pillars (2,2),(4,4)
+    // Tier 5: 7x6, Pass (3,0), Door (6,1), Pillars (2,2),(4,4), Back Door (1,5)
     return [
       { id: 'prep', col: 0, row: 0, rot: 0 },
       { id: 'cooker', col: 4, row: 0, rot: 0 },
       { id: 'fridge', col: 0, row: 4, rot: 0 },
+      { id: 'trash', col: 2, row: 5, rot: 0 },
       { id: 'sink', col: 5, row: 5, rot: 0 }
     ];
   }
@@ -432,6 +457,49 @@
       }
     }
     return best;
+  }
+
+  function findSafeTrashAnchor(cfg, placedList) {
+    const hotCells = [];
+    const prepCells = [];
+    const sinkCells = [];
+    for (const p of placedList) {
+      const def = STATION_MAP[p.id];
+      if (!def) continue;
+      const cells = getPlacedCells(p.id, p.col, p.row, p.rot);
+      if (def.tags.includes('hot')) hotCells.push(...cells);
+      if (def.tags.includes('prep')) prepCells.push(...cells);
+      if (def.tags.includes('water')) sinkCells.push(...cells);
+    }
+
+    let bestSpot = null;
+    let bestScore = -Infinity;
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let c = 0; c < cfg.cols; c++) {
+        const chk = checkPlacement(cfg, placedList, 'trash', c, r, 0, null);
+        if (!chk.ok) continue;
+        const testList = placedList.concat([{ id: 'trash', col: c, row: r, rot: 0 }]);
+        const bfs = computeWalkwayBFS(cfg, testList);
+        if (bfs.blockedIds.length > 0 || (cfg.diningDoor && !bfs.diningDoorReachable)) continue;
+
+        let score = 0;
+        const nearPass = manhattan(c, r, cfg.passWindow.col, cfg.passWindow.row) <= 1;
+        const nearDoor = cfg.diningDoor && manhattan(c, r, cfg.diningDoor.col, cfg.diningDoor.row) <= 1;
+        const nearHot = hotCells.some(([hc, hr]) => manhattan(c, r, hc, hr) === 1);
+        if (nearPass || nearDoor) score -= 100;
+        if (nearHot) score -= 80;
+        if (prepCells.some(([pc, pr]) => manhattan(c, r, pc, pr) === 1)) score += 8;
+        if (sinkCells.some(([sc, sr]) => manhattan(c, r, sc, sr) === 1)) score += 6;
+        if (cfg.backDoor && manhattan(c, r, cfg.backDoor.col, cfg.backDoor.row) <= 1) score += 8;
+        // Slight preference for lower/back rows when tied
+        score += r * 0.25;
+        if (score > bestScore) {
+          bestScore = score;
+          bestSpot = { id: 'trash', col: c, row: r, rot: 0 };
+        }
+      }
+    }
+    return bestSpot;
   }
 
   function ensureKitchenGrid(slot) {
@@ -482,6 +550,16 @@
       } else {
         // Safely stays in g.owned (moves to tray instead of deleting)
         displaced.push(item.id);
+      }
+    }
+
+    // v2.2.0 migration: safely auto-place mandatory Trash Can on a reachable non-conflicting tile
+    // if missing from an existing saved layout (never trapping stations or wiping layouts).
+    if (!seen.has('trash') && !kept.some((p) => p.id === 'trash')) {
+      const trashSpot = findSafeTrashAnchor(cfg, kept);
+      if (trashSpot) {
+        kept.push(trashSpot);
+        reanchored.push('trash');
       }
     }
 
@@ -674,6 +752,8 @@
     const waterStations = byTag('water');
     const drinkStations = byTag('drink');
     const wasteStations = byTag('waste');
+    const trashStations = byTag('trash');
+    const dishStations = byTag('dishes');
     const hasWalkin = placedMap.has('walkin');
 
     const links = [];
@@ -721,6 +801,7 @@
 
     for (const dSt of wasteStations) {
       const dCells = bfs.stationCells.get(dSt.id);
+      const wasteName = dSt.id === 'trash' ? 'Trash' : 'Dish Pit';
       const nearPass = findClosestTileEdge(dCells, cfg.passWindow);
       const nearDoor = cfg.diningDoor ? findClosestTileEdge(dCells, cfg.diningDoor) : null;
       if (nearPass && nearPass.dist <= 1) {
@@ -728,7 +809,7 @@
         conflicts.push({
           id: `funk_pass_${dSt.id}`,
           code: 'funk_zone',
-          label: 'Funk Zone (Dish Pit by Pass)',
+          label: `Funk Zone (${wasteName} by Pass)`,
           delta: -18,
           cells: nearPass.cells,
           mid: nearPass.mid
@@ -738,11 +819,30 @@
         conflicts.push({
           id: `funk_door_${dSt.id}`,
           code: 'funk_zone',
-          label: 'Funk Zone (Dish Pit by Door)',
+          label: `Funk Zone (${wasteName} by Door)`,
           delta: -18,
           cells: nearDoor.cells,
           mid: nearDoor.mid
         });
+      }
+    }
+
+    // Melted Bin / Fire Hazard (-12): trash orthogonally touching any hot station
+    for (const tSt of trashStations) {
+      const tCells = bfs.stationCells.get(tSt.id);
+      for (const hSt of hotStations) {
+        const edge = findSharedEdge(tCells, bfs.stationCells.get(hSt.id));
+        if (edge) {
+          rawScore -= 12;
+          conflicts.push({
+            id: `melted_bin_${tSt.id}_${hSt.id}`,
+            code: 'melted_bin',
+            label: 'Melted Bin (Trash + Hot)',
+            delta: -12,
+            cells: edge.cells,
+            mid: edge.mid
+          });
+        }
       }
     }
 
@@ -874,7 +974,7 @@
 
     // Dish Pit adjacent to Sink (+8)
     let dishSinkEdge = null;
-    for (const dSt of wasteStations) {
+    for (const dSt of dishStations) {
       for (const wSt of waterStations) {
         const edge = findSharedEdge(bfs.stationCells.get(dSt.id), bfs.stationCells.get(wSt.id));
         if (edge) {
@@ -894,6 +994,64 @@
         mid: dishSinkEdge.mid
       });
     }
+
+    // Trash Can Synergies: Quick Trim Toss (+8 Prep), Easy Scrape (+6 Sink), Easy Haul (+8 Back Door T3+)
+    let trashPrepEdge = null;
+    let trashSinkEdge = null;
+    let trashBackEdge = null;
+    for (const tSt of trashStations) {
+      const tCells = bfs.stationCells.get(tSt.id);
+      if (!trashPrepEdge) {
+        for (const pSt of prepStations) {
+          const edge = findSharedEdge(tCells, bfs.stationCells.get(pSt.id));
+          if (edge) { trashPrepEdge = edge; break; }
+        }
+      }
+      if (!trashSinkEdge) {
+        for (const wSt of waterStations) {
+          const edge = findSharedEdge(tCells, bfs.stationCells.get(wSt.id));
+          if (edge) { trashSinkEdge = edge; break; }
+        }
+      }
+      if (!trashBackEdge && cfg.backDoor) {
+        const nearBack = findClosestTileEdge(tCells, cfg.backDoor);
+        if (nearBack && nearBack.dist <= 1) {
+          trashBackEdge = nearBack;
+        }
+      }
+    }
+    if (trashPrepEdge) {
+      rawScore += 8;
+      links.push({
+        id: 'pair_trash_prep',
+        label: 'Quick Trim Toss (Trash + Prep)',
+        delta: 8,
+        cells: trashPrepEdge.cells,
+        mid: trashPrepEdge.mid
+      });
+    }
+    if (trashSinkEdge) {
+      rawScore += 6;
+      links.push({
+        id: 'pair_trash_sink',
+        label: 'Easy Scrape (Trash + Sink)',
+        delta: 6,
+        cells: trashSinkEdge.cells,
+        mid: trashSinkEdge.mid
+      });
+    }
+    if (trashBackEdge) {
+      rawScore += 8;
+      links.push({
+        id: 'pair_trash_backdoor',
+        label: 'Easy Haul (Trash + Back Door)',
+        delta: 8,
+        cells: trashBackEdge.cells,
+        mid: trashBackEdge.mid
+      });
+    }
+
+    const hasDishPitSynergy = !!(dishSinkEdge || sinkPrepEdge);
 
     // Insulated Bridge: L-Counter touching BOTH Cold and Hot while Cold & Hot do NOT touch (+12)
     if (placedMap.has('l_counter') && !hasHeatLeak) {
@@ -1017,6 +1175,7 @@
       footstepBonus,
       hasHeatLeak,
       hasWalkin,
+      hasDishPitSynergy,
       hasDiningDoor: bfs.hasDiningDoor,
       diningDoorDist: bfs.diningDoorDist,
       links,
@@ -1304,7 +1463,8 @@
             <li><strong>Sink ↔ Prep:</strong> +10% · <strong>Walk-In ↔ Prep:</strong> +10%</li>
             <li><strong>Drink Bar ≤2 tiles of Pass/Door:</strong> +10%</li>
             <li><strong>L-Counter Cold+Hot Bridge (no Leak):</strong> +12%</li>
-            <li><strong>Dish Pit ↔ Sink:</strong> +8%</li>
+            <li><strong>Dish Pit ↔ Sink:</strong> +8% (faster Dish Scrub)</li>
+            <li><strong>Trash ↔ Prep:</strong> +8% · <strong>Trash ↔ Sink:</strong> +6% · <strong>Back Door (T3+):</strong> +8%</li>
           </ul>
         </div>
         <div class="kg-rules-col">
@@ -1312,7 +1472,8 @@
           <ul>
             <li><strong>Heat Leak:</strong> Cold touching Hot (-20%)</li>
             <li><strong>Splash Hazard:</strong> Sink touching Hot (-15%)</li>
-            <li><strong>Funk Zone:</strong> Dish Pit next to Pass/Door (-18%)</li>
+            <li><strong>Funk Zone:</strong> Trash / Dish Pit next to Pass/Door (-18%)</li>
+            <li><strong>Melted Bin:</strong> Trash touching Hot (-12%)</li>
             <li><strong>Doorway Jam:</strong> Hot touching Dining Door (-12%)</li>
           </ul>
           <div class="kg-rules-tiers">
