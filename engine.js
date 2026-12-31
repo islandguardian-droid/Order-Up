@@ -1,11 +1,12 @@
-/* Order Up — Core Game Engine (v2.2.0)
+/* Order Up — Core Game Engine (v2.2.2)
+ * Unified 30° Grounded PNG Ingredient Stacker (vesselBase, topCap & Hero Serve Reveal),
  * Trash Can & Dish Pit Split, Table X! Drop-Off, 4 Closing Chores & Staff Brigade Payroll,
  * Morning Market & Cold-Chain Pantry, Spatial Kitchen Blueprint, Clockless Service & 6 Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.2.0';
+  const APP_VERSION = 'v2.2.2';
   const SAVE_KEY = 'order_up_v1_save';
   const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
   const PATIENCE_DRAIN_MULT = 0.70;
@@ -13,6 +14,7 @@
   const GRID = window.OUB_GRID || null;
   const MARKET = window.OUB_MARKET || null;
   const CHORES = window.OUB_CHORES || null;
+  const STACKER = window.OUB_STACKER || null;
 
   const SFX = window.SFX || {
     unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
@@ -108,6 +110,7 @@
     'Bun': '#E2A452', 'Patty': '#6E3721', 'Cheese': '#F6B92B', 'Lettuce': '#3CA34E',
     'Onions': '#D8B4E2', 'Pickles': '#4C9A2A', 'Tomato': '#DC2626', 'Bacon': '#A62C2B',
     'BBQ Sauce': '#5C2214', 'Crispy Chicken': '#D9822B', 'Mayo': '#FFF6D6', 'Frank': '#C84B31',
+    'Chili': '#8B261D', 'Spicy Mayo': '#EA580C', 'Ketchup': '#DC2626',
     'Mustard': '#EAB308', 'Relish': '#3B8F3B', 'Herb Butter': '#FDE047', 'Garlic': '#F7EBD2',
     'Sea Salt': '#E2E8F0', 'Tortilla': '#F2D08B', 'Carne Asada': '#6E3721', 'Cilantro': '#2F9E44',
     'Salsa': '#DC2626', 'Guac': '#65A30D', 'Sour Cream': '#F8FAFC', 'Beans': '#5C3A28',
@@ -1136,48 +1139,26 @@
       `</svg>`;
   }
 
-  const LAYER_PRIORITY = {
-    // 0: Base / Carrier (ALWAYS bottom)
-    bun: 0, hoagie_roll: 0, tortilla: 0, dough: 0, waffle_cone: 0,
-    warm_brownie: 0, pasta: 0, noodles: 0, rice: 0, arborio_rice: 0,
-    seasoned_rice: 0, nori: 0,
-    // 1: Primary Protein / Bulk
-    patty: 1, frank: 1, crispy_chicken: 1, breaded_chicken: 1, carne_asada: 1,
-    chashu_pork: 1, pork_katsu: 1, meatballs: 1, chicken_skewer: 1, sausage: 1,
-    beans: 1, salmon: 1, tuna: 1, tamago: 1, soft_egg: 1, egg_yolk: 1,
-    pancetta: 1, banana: 1,
-    // 2: Cheese & Heavy Toppings
-    cheese: 2, mozzarella: 2, provolone: 2, ricotta: 2, pepperoni: 2,
-    bacon: 2, mushrooms: 2,
-    // 3: Veggies & Fresh Layers
-    lettuce: 3, arugula: 3, tomato: 3, onions: 3, pickles: 3, jalapenos: 3,
-    peppers: 3, relish: 3, guac: 3, umeboshi: 3, wasabi: 3,
-    // 4: Sauces, Spreads & Whipped
-    marinara: 4, bbq_sauce: 4, mayo: 4, spicy_mayo: 4, mustard: 4, ketchup: 4,
-    salsa: 4, roja_sauce: 4, crema: 4, sour_cream: 4, curry_sauce: 4,
-    tare_glaze: 4, chili_oil: 4, herb_butter: 4, hot_fudge: 4, choc_dip: 4,
-    whipped_cream: 4,
-    // 5: Finishing Garnishes & Spices
-    parmesan: 5, basil: 5, cilantro: 5, scallions: 5, garlic: 5, truffle: 5,
-    sea_salt: 5, black_pepper: 5, nuts: 5, pistachio: 5, sprinkles: 5,
-    wafer: 5, cherry: 5
-  };
-
-  const ING_PNG_STATUS = Object.create(null);
+  const ING_PNG_STATUS = STACKER ? STACKER.ING_PNG_STATUS : Object.create(null);
 
   function getLayerPriority(ingSlug) {
-    return Object.prototype.hasOwnProperty.call(LAYER_PRIORITY, ingSlug)
-      ? LAYER_PRIORITY[ingSlug]
-      : 3;
+    return STACKER ? STACKER.getLayerPriority(ingSlug) : 3;
   }
 
-  function sortBuiltLayers(builtIngredients, stepType) {
+  function sortBuiltLayers(builtIngredients, stepType, dish) {
+    if (STACKER) {
+      return STACKER.buildLayerEntries(builtIngredients, dish, {
+        stepType,
+        includeVessel: true,
+        includeTopCap: false
+      });
+    }
     const list = Array.isArray(builtIngredients) ? builtIngredients : [];
     const indexed = list.map((entry, tapIdx) => {
       const ingName = typeof entry === 'string' ? entry : (entry && entry.name) || '';
       const half = typeof entry === 'object' && entry ? (entry.half || 'whole') : 'whole';
       const ingId = slugifyIngredient(ingName);
-      return { ingName, half, ingId, tapIdx, prio: getLayerPriority(ingId) };
+      return { ingName, half, ingId, tapIdx, prio: getLayerPriority(ingId), sortedIdx: tapIdx, bottomPx: tapIdx * 18, widthPct: 100, zIndex: 10 + tapIdx, role: 'ingredient' };
     });
     if (stepType !== 'scoop_tower') {
       indexed.sort((a, b) => (a.prio - b.prio) || (a.tapIdx - b.tapIdx));
@@ -1201,25 +1182,8 @@
   }
 
   function getDishCorePreviewLayers(dish) {
-    if (!dish || !Array.isArray(dish.baseIngredients) || dish.baseIngredients.length === 0) return [];
-    let baseLayer = null;
-    let coreLayer = null;
-    for (let i = 0; i < dish.baseIngredients.length; i++) {
-      const name = dish.baseIngredients[i];
-      const slug = slugifyIngredient(name);
-      const prio = getLayerPriority(slug);
-      if (prio === 0 && !baseLayer) {
-        baseLayer = { name, slug, prio: 0 };
-      } else if (prio === 1 && !coreLayer) {
-        coreLayer = { name, slug, prio: 1 };
-      }
-      if (baseLayer && coreLayer) break;
-    }
-    const layers = [];
-    if (baseLayer) layers.push(baseLayer);
-    if (coreLayer) layers.push(coreLayer);
-    if (layers.some((l) => ING_PNG_STATUS[l.slug] === 'missing')) return [];
-    return layers;
+    if (STACKER) return STACKER.getDishCorePreviewLayers(dish);
+    return [];
   }
 
   function computeSearFilter(stepType, progress, flaw) {
@@ -1242,59 +1206,16 @@
     return `${baseShadow} brightness(${bright}) contrast(${contrast}) sepia(${sepia}) saturate(${saturate})`;
   }
 
-  function renderStackItemHtml(entry, sortedIdx, opts = {}) {
-    const isScoop = !!opts.isScoop;
-    const isHalf = !!opts.isHalf;
-    const isNewest = !!opts.isNewest;
-    const isTopSloppy = !!opts.isTopSloppy;
-
-    const itemCls = [
-      'ing-stack-item',
-      isScoop ? 'is-scoop' : '',
-      isHalf ? `is-half half-${entry.half}` : '',
-      isNewest ? 'drop-bounce' : '',
-      isTopSloppy ? (sortedIdx % 2 === 1 ? 'sloppy-tilt-alt' : 'sloppy-tilt') : ''
-    ].filter(Boolean).join(' ');
-
-    const fallbackSvg = renderIngredientFallbackSVG(entry.ingName, {
-      isScoop,
-      half: isHalf ? entry.half : 'whole'
-    });
-    const imgKnownMissing = ING_PNG_STATUS[entry.ingId] === 'missing';
-    const imgKnownOk = ING_PNG_STATUS[entry.ingId] === 'ok';
-    const imgHtml = imgKnownMissing
-      ? ''
-      : `<img class="ing-png${imgKnownOk ? ' loaded' : ''}" src="./assets/ingredients/${encodeURIComponent(entry.ingId)}.png" alt="${escapeHtml(entry.ingName)}" ` +
-        `onload="this.classList.add('loaded');if(this.nextElementSibling)this.nextElementSibling.classList.remove('show');" ` +
-        `onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.add('show');">`;
-
-    return `<div class="${itemCls}" style="--layer-idx:${sortedIdx};" data-tap-idx="${entry.tapIdx}" data-ing-slug="${escapeHtml(entry.ingId)}">` +
-      imgHtml +
-      `<span class="ing-svg-fallback${imgKnownMissing ? ' show' : ''}">${fallbackSvg}</span>` +
-      `</div>`;
-  }
-
   function renderIngredientStackOverlay(builtIngredients, opts = {}) {
-    const stepType = opts.stepType || '';
-    const isScoop = stepType === 'scoop_tower';
-    const isHalf = stepType === 'halfbuild';
-    const hasFlaw = !!opts.flaw;
-    const sorted = sortBuiltLayers(builtIngredients, stepType);
-    const total = sorted.length;
-
-    if (total === 0) {
-      return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''} is-empty"></div>`;
+    if (STACKER) {
+      return STACKER.renderIngredientStackOverlay(builtIngredients, opts.dish || null, {
+        stepType: opts.stepType || '',
+        flaw: opts.flaw,
+        includeTopCap: !!opts.includeTopCap,
+        renderFallbackSvg: renderIngredientFallbackSVG
+      });
     }
-
-    const shadowHtml = `<div class="stack-contact-shadow ${isScoop ? 'shadow-scoop' : ''}" aria-hidden="true"></div>`;
-    const itemsHtml = sorted.map((entry, sortedIdx) => renderStackItemHtml(entry, sortedIdx, {
-      isScoop,
-      isHalf,
-      isNewest: entry.tapIdx === total - 1,
-      isTopSloppy: hasFlaw && sortedIdx >= Math.max(0, total - 2)
-    })).join('');
-
-    return `<div class="ing-stack-layer ${isScoop ? 'stack-scoop' : ''} ${isHalf ? 'stack-half' : ''}">${shadowHtml}${itemsHtml}</div>`;
+    return `<div class="ing-stack-layer is-empty"></div>`;
   }
 
   function renderPrepPreviewStage(dish, previewLayers, fallbackCardHtml, opts = {}) {
@@ -1317,17 +1238,34 @@
         `<span class="steam-wisp wisp-3"></span>` +
         `</div>`
       : '';
-    const shadowHtml = `<div class="stack-contact-shadow" aria-hidden="true"></div>`;
+    const stackMode = STACKER ? STACKER.resolveStackMode(dish, 'prep') : 'tower';
+    const shadowHtml = `<div class="stack-contact-shadow shadow-mode-${stackMode}" aria-hidden="true"></div>`;
     const topIdx = previewLayers.length - 1;
     const layersHtml = previewLayers.map((layer, idx) => {
       const isTop = idx === topIdx;
-      const imgKnownOk = ING_PNG_STATUS[layer.slug] === 'ok';
+      const isVessel = layer.role === 'vesselBase';
+      const slug = layer.ingId || layer.slug;
+      const src = layer.src || `./assets/ingredients/${encodeURIComponent(slug)}.png`;
+      const imgKnownOk = ING_PNG_STATUS[slug] === 'ok';
       const imgFilter = (isTop && isHeat)
         ? ` style="filter:${computeSearFilter(stepType, p, opts.flaw)}"`
         : '';
-      return `<div class="ing-stack-item prep-layer${isTop ? ' prep-top-layer' : ''}" style="--layer-idx:${idx};" data-ing-slug="${escapeHtml(layer.slug)}">` +
-        `<img class="ing-png${imgKnownOk ? ' loaded' : ''}" src="./assets/ingredients/${encodeURIComponent(layer.slug)}.png" alt="${escapeHtml(layer.name)}" data-prep-slug="${escapeHtml(layer.slug)}"${imgFilter} ` +
-        `onload="this.classList.add('loaded')">` +
+      const styleParts = [
+        `--layer-idx:${idx}`,
+        `--layer-bottom:${Number.isFinite(layer.bottomPx) ? layer.bottomPx : idx * 18}px`,
+        `--layer-scale:${((layer.widthPct || 100) / 100).toFixed(3)}`,
+        `z-index:${layer.zIndex || (isVessel ? 1 : 10 + idx)}`
+      ].join(';');
+      const cls = [
+        'ing-stack-item',
+        `mode-${stackMode}`,
+        'prep-layer',
+        isVessel ? 'is-vessel-base' : '',
+        isTop ? 'prep-top-layer' : ''
+      ].filter(Boolean).join(' ');
+      return `<div class="${cls}" style="${styleParts}" data-ing-slug="${escapeHtml(slug)}">` +
+        `<img class="ing-png${imgKnownOk ? ' loaded' : ''}" src="${src}" alt="${escapeHtml(layer.ingName || layer.name || slug)}" data-prep-slug="${escapeHtml(slug)}"${imgFilter} ` +
+        `onload="window.OUB_STACKER&&window.OUB_STACKER.applyAlphaGrounding(this);this.classList.add('loaded')">` +
         `</div>`;
     }).join('');
     const parmSnowHtml = (stepType === 'saywhen' && p > 0.05)
@@ -1338,7 +1276,7 @@
       : '';
 
     return `<div class="grounded-prep-stage${hasFlaw ? ' is-sloppy' : ''}" data-dish-id="${escapeHtml(dish.id)}" data-tier="${tier}" data-step-type="${escapeHtml(stepType)}">` +
-      `<div class="ing-stack-layer prep-preview-layer">${shadowHtml}${layersHtml}${steamHtml}</div>` +
+      `<div class="ing-stack-layer stack-mode-${stackMode} prep-preview-layer">${shadowHtml}${layersHtml}${steamHtml}</div>` +
       parmSnowHtml + cutLinesHtml +
       `<div class="prep-svg-fallback-wrap" style="display:none">${fallbackCardHtml}</div>` +
       `</div>`;
@@ -1351,8 +1289,9 @@
    *   all sitting cleanly over the dynamic Tier 1-5 backdrop.
    * - 'live' mode: build/halfbuild/scoop_tower render the unboxed grounded transparent PNG
    *   ingredient stacker directly on the Tier backdrop (with smart culinary layer sorting on
-   *   build/halfbuild). Prep/cook steps render unboxed foundational PNGs with live tap smash,
-   *   heat sear, and steam feedback, falling back cleanly to the inline SVG preview if missing.
+   *   build/halfbuild, automatic vesselBase & topCap, and strict tap order on scoop_tower).
+   *   Prep/cook steps render unboxed foundational PNGs with live tap smash, heat sear, and
+   *   steam feedback, falling back cleanly to the inline SVG preview if missing.
    */
   function renderDishVisual(dishId, opts = {}) {
     const dish = DISH_MAP[dishId];
@@ -1372,7 +1311,7 @@
       const isGroundedBuild = (opts.stepType === 'build' || opts.stepType === 'halfbuild' || opts.stepType === 'scoop_tower');
       if (isGroundedBuild) {
         return `<div class="grounded-build-stage${hasFlaw ? ' is-sloppy' : ''}" data-dish-id="${escapeHtml(dish.id)}" data-tier="${tier}" data-step-type="${escapeHtml(opts.stepType)}">` +
-          renderIngredientStackOverlay(opts.builtIngredients, opts) +
+          renderIngredientStackOverlay(opts.builtIngredients, Object.assign({ dish }, opts)) +
           `</div>`;
       }
       const svg = buildDishSVG(dish, Object.assign({ finished: false }, opts));
@@ -3436,6 +3375,7 @@
       if (img.complete) {
         if (img.naturalWidth > 0) {
           ING_PNG_STATUS[slug] = 'ok';
+          if (STACKER) STACKER.applyAlphaGrounding(img);
           img.classList.add('loaded');
         } else {
           ING_PNG_STATUS[slug] = 'missing';
@@ -3445,6 +3385,7 @@
       }
       img.addEventListener('load', () => {
         ING_PNG_STATUS[slug] = 'ok';
+        if (STACKER) STACKER.applyAlphaGrounding(img);
         img.classList.add('loaded');
       }, { once: true });
       img.addEventListener('error', () => {
@@ -3467,58 +3408,19 @@
       const existing = wrap.firstElementChild;
       const list = Array.isArray(builtIngredients) ? builtIngredients : [];
       if (
+        STACKER &&
         existing &&
         existing.classList.contains('grounded-build-stage') &&
         existing.getAttribute('data-dish-id') === item.dish.id &&
         existing.getAttribute('data-step-type') === stepType
       ) {
-        const stackLayer = existing.querySelector('.ing-stack-layer');
-        const existingNodes = stackLayer ? stackLayer.querySelectorAll('.ing-stack-item[data-tap-idx]') : [];
-        if (stackLayer && list.length >= existingNodes.length) {
-          const isScoop = stepType === 'scoop_tower';
-          const isHalf = stepType === 'halfbuild';
-          const hasFlaw = !!item.flaw;
-          existing.classList.toggle('is-sloppy', hasFlaw);
-
-          const sorted = sortBuiltLayers(list, stepType);
-          const total = sorted.length;
-          if (total > 0) {
-            stackLayer.classList.remove('is-empty');
-            if (!stackLayer.querySelector('.stack-contact-shadow')) {
-              stackLayer.insertAdjacentHTML(
-                'afterbegin',
-                `<div class="stack-contact-shadow ${isScoop ? 'shadow-scoop' : ''}" aria-hidden="true"></div>`
-              );
-            }
-          }
-
-          const byTapIdx = new Map();
-          existingNodes.forEach((node) => {
-            byTapIdx.set(Number(node.getAttribute('data-tap-idx')), node);
-          });
-
-          sorted.forEach((entry, sortedIdx) => {
-            const isTopSloppy = hasFlaw && sortedIdx >= Math.max(0, total - 2);
-            const node = byTapIdx.get(entry.tapIdx);
-            if (node) {
-              node.classList.remove('drop-bounce');
-              node.style.setProperty('--layer-idx', String(sortedIdx));
-              node.classList.toggle('sloppy-tilt', isTopSloppy && sortedIdx % 2 === 0);
-              node.classList.toggle('sloppy-tilt-alt', isTopSloppy && sortedIdx % 2 === 1);
-            } else {
-              const tmp = document.createElement('div');
-              tmp.innerHTML = renderStackItemHtml(entry, sortedIdx, {
-                isScoop,
-                isHalf,
-                isNewest: true,
-                isTopSloppy
-              });
-              const newNode = tmp.firstElementChild;
-              if (newNode) stackLayer.appendChild(newNode);
-            }
-          });
-          return;
-        }
+        const patched = STACKER.patchLiveStackLayer(existing, item.dish, list, {
+          stepType,
+          flaw: item.flaw,
+          includeTopCap: !!extraOpts.includeTopCap,
+          renderFallbackSvg: renderIngredientFallbackSVG
+        });
+        if (patched) return;
       }
 
       wrap.innerHTML = renderDishVisual(item.dish.id, Object.assign({
@@ -3908,11 +3810,13 @@
           q.counts[ing]++;
           q.doneCount++;
           q.stacked.push(ing);
+          item.builtStack = q.stacked.slice();
           activateIceCreamMeltIfApplicable();
           SFX.pop(q.doneCount);
-          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'build', q.stacked);
+          const isComplete = q.doneCount >= q.totalNeeded;
+          renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'build', q.stacked, { includeTopCap: isComplete });
           bounceStage();
-          if (q.doneCount >= q.totalNeeded) {
+          if (isComplete) {
             const stepQ = q.wrongHit.size > 0 ? 'sloppy' : 'perfect';
             if (stepQ === 'perfect') {
               SFX.sweetPerfect(shift.streak);
@@ -4319,6 +4223,7 @@
           tk.got++;
           q.doneCount++;
           q.stacked.push({ name: ing, half: q.selectedZone });
+          item.builtStack = q.stacked.slice();
           renderLiveStage(item, q.doneCount / Math.max(1, q.totalNeeded), 'halfbuild', q.stacked);
           bounceStage();
           if (q.doneCount >= q.totalNeeded) {
@@ -5392,6 +5297,7 @@
         const expected = q.order[q.stacked.length];
         activateIceCreamMeltIfApplicable();
         q.stacked.push(flavor);
+        item.builtStack = q.stacked.slice();
         if (normalizeIng(flavor) !== normalizeIng(expected)) {
           q.wrongOrder = true;
           triggerSloppyMistake('scoop_order');
@@ -5517,11 +5423,25 @@
     document.getElementById('stage-step-pill').textContent = `${t.items.length} item${t.items.length > 1 ? 's' : ''}`;
 
     const traySize = t.items.length === 1 ? 124 : t.items.length === 2 ? 96 : 76;
+    const isSingle = t.items.length === 1;
     const stageEl = document.getElementById('shift-cook-stage');
-    if (stageEl) stageEl.classList.remove('is-grounded-build');
     const wrap = document.getElementById('stage-visual-wrap');
-    wrap.classList.remove('is-grounded-build');
-    wrap.innerHTML = `<div class="stage-tray-row serve-reveal-row">${t.items.map((it) => renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, tier: shift.slot.tier, flaw: it.flaw, reveal: true })).join('')}</div>`;
+    const itemsHtml = t.items.map((it) => (
+      STACKER
+        ? STACKER.renderServeRevealItem(it, {
+            size: traySize,
+            tier: shift.slot.tier,
+            isSingle,
+            renderFinishedVisual: renderDishVisual,
+            renderFallbackSvg: renderIngredientFallbackSVG
+          })
+        : renderDishVisual(it.dish.id, { mode: 'finished', size: traySize, tier: shift.slot.tier, flaw: it.flaw, reveal: true })
+    )).join('');
+    const useGroundedSingle = isSingle && itemsHtml.includes('serve-stack-reveal is-single-serve');
+    if (stageEl) stageEl.classList.toggle('is-grounded-build', useGroundedSingle);
+    wrap.classList.toggle('is-grounded-build', useGroundedSingle);
+    wrap.innerHTML = `<div class="stage-tray-row serve-reveal-row${useGroundedSingle ? ' serve-single-grounded' : ''}">${itemsHtml}</div>`;
+    if (STACKER) STACKER.bindServeStackImages(wrap);
     bounceStage();
 
     const zone = document.getElementById('shift-qte-zone');

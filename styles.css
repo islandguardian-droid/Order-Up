@@ -2103,8 +2103,8 @@ button:disabled {
 .ing-stack-item {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--layer-idx, 0) * 18px);
-  width: min(62%, 230px);
+  bottom: var(--layer-bottom, calc(var(--layer-idx, 0) * 18px));
+  width: calc(min(62%, 230px) * var(--layer-scale, 1));
   aspect-ratio: 1 / 1;
   --tilt-x: -50%;
   --tilt-rot: 0deg;
@@ -2114,15 +2114,23 @@ button:disabled {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  transition: bottom 160ms ease-out;
+  transition: bottom 160ms ease-out, width 160ms ease-out;
+}
+.ing-stack-item.mode-cradle {
+  --tilt-rot: 0deg;
+}
+.ing-stack-item.is-vessel-base {
+  z-index: 1;
+  bottom: 0px;
+  --tilt-rot: 0deg;
 }
 .ing-stack-item.is-scoop {
   width: min(56%, 212px);
-  bottom: calc(var(--layer-idx, 0) * 30px);
+  bottom: var(--layer-bottom, calc(var(--layer-idx, 0) * 30px));
 }
 .ing-stack-item.is-half {
   width: min(58%, 220px);
-  bottom: calc(var(--layer-idx, 0) * 16px);
+  bottom: var(--layer-bottom, calc(var(--layer-idx, 0) * 16px));
 }
 .ing-stack-item.is-half.half-left {
   left: 41%;
@@ -2142,6 +2150,24 @@ button:disabled {
 }
 .ing-stack-item.drop-bounce {
   animation: ingDropBounce 0.26s cubic-bezier(0.2, 1.4, 0.35, 1) forwards;
+}
+.ing-stack-item.is-top-cap.cap-drop-settle {
+  transform-origin: center bottom;
+  animation: topCapSettle 0.32s cubic-bezier(0.18, 1.32, 0.32, 1) forwards;
+}
+@keyframes topCapSettle {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--tilt-x, -50%)) translateY(-38px) scale(1.06) rotate(var(--tilt-rot, 0deg));
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(var(--tilt-x, -50%)) translateY(3px) scale(0.97) rotate(var(--tilt-rot, 0deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(var(--tilt-x, -50%)) translateY(0) scale(1) rotate(var(--tilt-rot, 0deg));
+  }
 }
 @keyframes ingDropBounce {
   0% {
@@ -2241,11 +2267,45 @@ button:disabled {
   aspect-ratio: 1 / 1;
   object-fit: contain;
   opacity: 0;
+  transform: translateY(var(--alpha-ground-y, 0%));
   filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.32));
   transition: opacity 0.1s ease, filter 0.14s linear;
 }
 .ing-stack-item .ing-png.loaded {
   opacity: 1;
+}
+.serve-stack-reveal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.serve-stack-reveal.is-single-serve {
+  width: 100%;
+  height: 100%;
+}
+.serve-stack-reveal .serve-stack-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.serve-stack-reveal.is-multi-serve .ing-stack-layer {
+  bottom: 2%;
+  width: 190px;
+  height: 190px;
+  transform: translateX(-50%) scale(0.56);
+  transform-origin: center bottom;
+}
+.serve-stack-reveal .serve-hero-probe,
+.serve-stack-reveal .serve-svg-fallback {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.stage-tray-row.serve-single-grounded {
+  width: 100%;
+  height: 100%;
 }
 .ing-stack-item .ing-svg-fallback {
   position: absolute;
