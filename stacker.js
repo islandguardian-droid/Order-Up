@@ -1,4 +1,4 @@
-/* Order Up — Unified 30° Grounded PNG Ingredient Stacker (v2.2.2) */
+/* Order Up — Unified 30° Grounded PNG Ingredient Stacker (v2.2.3) */
 (() => {
   'use strict';
 
@@ -353,106 +353,132 @@
   }
 
   /* =====================================================================
-     4. TUNED 30° STACK PROFILES (tower, cradle, flat, bowl, plate, scoop_tower)
+     4. DECLARATIVE LAYER_ADJUST TABLE & RESPONSIVE 30° STACK PROFILES
      ===================================================================== */
-  const TOWER_WIDTHS = {
-    burger_bun_bottom: 100,
-    burger_patty: 96,
-    crispy_chicken: 96,
-    american_cheese: 92,
-    cheddar_slice: 92,
-    lettuce_leaf: 94,
-    bacon_strips: 92,
-    tomato_slice: 90,
-    pickle_chips: 88,
-    sliced_onions: 88,
-    diced_onions: 86,
-    mustard_burger: 74,
-    ketchup_burger: 74,
-    mayo: 74,
-    spicy_mayo: 74,
-    bbq_sauce: 74,
-    sea_salt: 72,
-    black_pepper: 72,
-    garlic: 72,
-    burger_bun_top: 98
+  /**
+   * Future-proof per-slug micro-tuning table across all cuisines.
+   * Supports generic `<slug>` keys AND mode-specific `<stackMode>:<slug>` overrides
+   * (mode-specific entries merge on top of generic entries).
+   * Fields (all optional):
+   *   - scale:      width multiplier relative to stage layer box (1.0 = 100%)
+   *   - liftPct:    responsive vertical lift as % of `.ing-stack-layer` height
+   *                 (incremental for tower/cradle/bowl/plate; anchor-relative for flat)
+   *   - offsetXPct: horizontal micro-shift as % of layer width (+ right / - left)
+   *   - rotateDeg:  in-plane rotation in degrees (+ CW / - CCW), pivoted on grounded base
+   */
+  const LAYER_ADJUST = {
+    // --- American `tower` (Smash Burger / Crispy Chicken Sando / BBQ Double) ---
+    'tower:burger_bun_bottom': { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:burger_patty':      { scale: 1.08, liftPct: 9.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:crispy_chicken':    { scale: 1.04, liftPct: 9.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:american_cheese':   { scale: 0.98, liftPct: 3.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:cheddar_slice':     { scale: 0.98, liftPct: 3.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:bacon_strips':      { scale: 0.92, liftPct: 3.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:lettuce_leaf':      { scale: 0.96, liftPct: 4.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:tomato_slice':      { scale: 0.94, liftPct: 4.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:pickle_chips':      { scale: 0.92, liftPct: 4.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:sliced_onions':     { scale: 0.92, liftPct: 4.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:diced_onions':      { scale: 0.90, liftPct: 3.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:mayo':              { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:spicy_mayo':        { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:bbq_sauce':         { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:ketchup_burger':    { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:mustard_burger':    { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'tower:sea_salt':          { scale: 0.72, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:black_pepper':      { scale: 0.72, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:garlic':            { scale: 0.72, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'tower:burger_bun_top':    { scale: 1.00, liftPct: 5.5, offsetXPct: 0, rotateDeg: 0 },
+
+    // --- American `cradle` (Classic Hot Dog / Late-Night Chili Dog) ---
+    'cradle:paper_tray':       { scale: 1.04, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'cradle:hotdog_bun':       { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'cradle:hotdog_frank':     { scale: 0.90, liftPct: 10.5, offsetXPct: 1, rotateDeg: -5.5 },
+    'cradle:chili':            { scale: 0.84, liftPct: 2.8, offsetXPct: 0.5, rotateDeg: -5.5 },
+    'cradle:cheddar_slice':    { scale: 0.82, liftPct: 2.4, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:american_cheese':  { scale: 0.82, liftPct: 2.4, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:relish_hotdog':    { scale: 0.80, liftPct: 2.5, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:diced_onions':     { scale: 0.76, liftPct: 2.2, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:sliced_onions':    { scale: 0.78, liftPct: 2.2, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:bacon_strips':     { scale: 0.80, liftPct: 2.4, offsetXPct: 0.5, rotateDeg: -3.5 },
+    'cradle:mustard_hotdog':   { scale: 0.82, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'cradle:ketchup_hotdog':   { scale: 0.82, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'cradle:mustard_burger':   { scale: 0.82, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'cradle:ketchup_burger':   { scale: 0.82, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+
+    // --- American `flat` (Dry-Aged Ribeye / Flatbreads) ---
+    'flat:ribeye_steak':       { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'flat:herb_butter':        { scale: 0.46, liftPct: 7.5, offsetXPct: 0, rotateDeg: 0 },
+    'flat:sea_salt':           { scale: 0.76, liftPct: 5.8, offsetXPct: 0, rotateDeg: 0 },
+    'flat:black_pepper':       { scale: 0.76, liftPct: 5.8, offsetXPct: 0, rotateDeg: 0 },
+    'flat:garlic':             { scale: 0.76, liftPct: 5.8, offsetXPct: 0, rotateDeg: 0 },
+
+    // --- American `bowl` (Loaded Mac & Cheese / Bowls) ---
+    'bowl:mac_bowl':           { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:macaroni':           { scale: 0.82, liftPct: 6.7, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:cheddar_slice':      { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:american_cheese':    { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:bacon_strips':       { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:chili':              { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:diced_onions':       { scale: 0.72, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:black_pepper':       { scale: 0.68, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:sea_salt':           { scale: 0.68, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'bowl:garlic':             { scale: 0.68, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+
+    // --- American `plate` (Crinkle Fries / Animal-Style Cheese Fries) ---
+    'plate:fry_basket':        { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'plate:paper_tray':        { scale: 1.00, liftPct: 0, offsetXPct: 0, rotateDeg: 0 },
+    'plate:french_fries':      { scale: 0.84, liftPct: 8.3, offsetXPct: 0, rotateDeg: 0 },
+    'plate:chili':             { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:cheddar_slice':     { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:american_cheese':   { scale: 0.76, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:bacon_strips':      { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:diced_onions':      { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:sliced_onions':     { scale: 0.74, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:ketchup_burger':    { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:mustard_burger':    { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:spicy_mayo':        { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:mayo':              { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:bbq_sauce':         { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:sea_salt':          { scale: 0.70, liftPct: 2.5, offsetXPct: 0, rotateDeg: 0 },
+    'plate:black_pepper':      { scale: 0.68, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 },
+    'plate:garlic':            { scale: 0.68, liftPct: 2.0, offsetXPct: 0, rotateDeg: 0 }
   };
 
-  const CRADLE_SPECS = {
-    paper_tray: { lift: 0, width: 104 },
-    hotdog_bun: { lift: 10, width: 100 },
-    hotdog_frank: { lift: 16, width: 92 },
-    chili: { lift: 7, width: 86 },
-    cheddar_slice: { lift: 6, width: 84 },
-    american_cheese: { lift: 6, width: 84 },
-    relish_hotdog: { lift: 6, width: 84 },
-    diced_onions: { lift: 6, width: 84 },
-    sliced_onions: { lift: 6, width: 84 },
-    bacon_strips: { lift: 6, width: 84 },
-    mustard_hotdog: { lift: 5, width: 82 },
-    ketchup_hotdog: { lift: 5, width: 82 },
-    mustard_burger: { lift: 5, width: 82 },
-    ketchup_burger: { lift: 5, width: 82 }
-  };
-
-  const BOWL_SPECS = {
-    mac_bowl: { lift: 0, width: 100 },
-    macaroni: { lift: 16, width: 82 },
-    cheddar_slice: { lift: 6, width: 76 },
-    american_cheese: { lift: 6, width: 76 },
-    bacon_strips: { lift: 6, width: 74 },
-    chili: { lift: 6, width: 76 },
-    diced_onions: { lift: 6, width: 72 },
-    black_pepper: { lift: 5, width: 68 },
-    sea_salt: { lift: 5, width: 68 },
-    garlic: { lift: 5, width: 68 }
-  };
-
-  const PLATE_SPECS = {
-    fry_basket: { lift: 0, width: 100 },
-    paper_tray: { lift: 0, width: 100 },
-    french_fries: { lift: 20, width: 84 },
-    chili: { lift: 6, width: 76 },
-    cheddar_slice: { lift: 6, width: 76 },
-    american_cheese: { lift: 6, width: 76 },
-    bacon_strips: { lift: 6, width: 74 },
-    diced_onions: { lift: 6, width: 74 },
-    sliced_onions: { lift: 6, width: 74 },
-    ketchup_burger: { lift: 6, width: 70 },
-    mustard_burger: { lift: 6, width: 70 },
-    spicy_mayo: { lift: 6, width: 70 },
-    mayo: { lift: 6, width: 70 },
-    bbq_sauce: { lift: 6, width: 70 },
-    sea_salt: { lift: 6, width: 70 },
-    black_pepper: { lift: 5, width: 68 },
-    garlic: { lift: 5, width: 68 }
-  };
-
-  function getTowerLift(slug, prio) {
-    if (slug === 'burger_bun_bottom') return 0;
-    if (slug === 'burger_bun_top') return 12;
-    if (slug === 'burger_patty' || slug === 'crispy_chicken') return 12;
-    if (slug === 'american_cheese' || slug === 'cheddar_slice') return 7;
-    if (slug === 'mustard_burger' || slug === 'ketchup_burger' || slug === 'mayo' || slug === 'spicy_mayo' || slug === 'bbq_sauce') return 5;
-    if (slug === 'sea_salt' || slug === 'black_pepper' || slug === 'garlic') return 4;
-    if (prio <= 0) return 0;
-    if (prio <= 1) return 12;
-    if (prio <= 2) return 7;
-    if (prio <= 3) return 9;
-    if (prio <= 4) return 5;
-    return 6;
+  /**
+   * Resolves merged micro-adjustments for a slug in a given stackMode,
+   * checking generic `LAYER_ADJUST[slug]`, mode-scoped `LAYER_ADJUST[mode:slug]`,
+   * and optional per-dish `dish.layerAdjust[slug]` overrides.
+   */
+  function getLayerAdjust(slug, stackMode, dish) {
+    const modeKey = stackMode && slug ? `${stackMode}:${slug}` : '';
+    const baseAdj = (slug && Object.prototype.hasOwnProperty.call(LAYER_ADJUST, slug)) ? LAYER_ADJUST[slug] : null;
+    const modeAdj = (modeKey && Object.prototype.hasOwnProperty.call(LAYER_ADJUST, modeKey)) ? LAYER_ADJUST[modeKey] : null;
+    const dishAdj = (dish && dish.layerAdjust && slug && Object.prototype.hasOwnProperty.call(dish.layerAdjust, slug))
+      ? dish.layerAdjust[slug]
+      : null;
+    if (!baseAdj && !modeAdj && !dishAdj) return null;
+    return Object.assign({}, baseAdj || {}, modeAdj || {}, dishAdj || {});
   }
 
-  function getTowerWidth(slug, prio) {
-    if (Object.prototype.hasOwnProperty.call(TOWER_WIDTHS, slug)) {
-      return TOWER_WIDTHS[slug];
-    }
-    if (prio <= 0) return 100;
-    if (prio <= 1) return 96;
-    if (prio <= 2) return 92;
-    if (prio <= 3) return 90;
-    if (prio <= 4) return 74;
-    return 72;
+  function getDefaultTowerLiftPct(prio) {
+    if (prio <= 0) return 0;
+    if (prio <= 1) return 9.5;
+    if (prio <= 2.5) return 3.5;
+    if (prio <= 3) return 4.0;
+    if (prio <= 4) return 2.5;
+    if (prio >= 99) return 5.5;
+    return 2.0;
+  }
+
+  function getDefaultTowerScale(prio) {
+    if (prio <= 0) return 1.00;
+    if (prio <= 1) return 1.04;
+    if (prio <= 2) return 0.98;
+    if (prio <= 2.5) return 0.92;
+    if (prio <= 3) return 0.93;
+    if (prio <= 4) return 0.74;
+    if (prio >= 99) return 1.00;
+    return 0.72;
   }
 
   /**
@@ -552,123 +578,141 @@
   }
 
   /**
-   * Computes exact bottomY (px), widthPct (%), and zIndex for every layer
-   * according to the unified 30° stackMode geometry spec.
+   * Computes responsive bottomPct (% of stage layer height), scale, offsetXPct,
+   * rotateDeg, and zIndex for every layer using LAYER_ADJUST and unified 30°
+   * stackMode geometry. Also includes `bottomPx` (~240px reference) and `widthPct`
+   * for backward compatibility with prep preview renderers.
    */
   function computeLayerLayout(entries, dish, stackMode) {
     const hasVessel = entries.some((e) => e.role === 'vesselBase');
-    let curY = 0;
+    let curPct = 0;
     let flatScatterCount = 0;
+    let prevPrio = -99;
 
     return entries.map((entry, idx) => {
       const slug = entry.ingId;
-      let bottomPx = 0;
-      let widthPct = 100;
+      const adj = getLayerAdjust(slug, stackMode, dish);
+      let bottomPct = 0;
+      let scale = 1.0;
+      let offsetXPct = (adj && typeof adj.offsetXPct === 'number') ? adj.offsetXPct : 0;
+      let rotateDeg = (adj && typeof adj.rotateDeg === 'number') ? adj.rotateDeg : 0;
       let zIndex = entry.role === 'vesselBase' ? 1 : (10 + idx);
 
       if (stackMode === 'scoop_tower') {
-        bottomPx = idx * 30;
-        widthPct = 90;
+        bottomPct = idx * 12.5;
+        scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.90;
       } else if (stackMode === 'halfbuild') {
-        bottomPx = idx * 14;
-        widthPct = entry.half === 'whole' ? 96 : 76;
+        bottomPct = idx * 5.8;
+        scale = (adj && typeof adj.scale === 'number') ? adj.scale : (entry.half === 'whole' ? 0.96 : 0.76);
       } else if (stackMode === 'cradle') {
-        const spec = CRADLE_SPECS[slug];
         if (entry.role === 'vesselBase') {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 104;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.04;
         } else if (idx === 0) {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 100;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.00;
         } else if (slug === 'hotdog_bun') {
-          curY = hasVessel ? 10 : 0;
-          bottomPx = curY;
-          widthPct = hasVessel ? 96 : 100;
+          curPct = hasVessel ? 4.0 : 0;
+          bottomPct = curPct;
+          scale = hasVessel ? 0.96 : ((adj && typeof adj.scale === 'number') ? adj.scale : 1.00);
         } else {
-          const lift = spec ? spec.lift : (entry.prio <= 1 ? 16 : 6);
-          curY += lift;
-          bottomPx = curY;
-          widthPct = spec ? spec.width : (entry.prio <= 1 ? 92 : 84);
+          const defaultLift = entry.prio <= 1 ? 10.5 : 2.4;
+          const lift = (adj && typeof adj.liftPct === 'number') ? adj.liftPct : defaultLift;
+          curPct += lift;
+          bottomPct = curPct;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : (entry.prio <= 1 ? 0.90 : 0.80);
         }
       } else if (stackMode === 'flat') {
+        const vesselLift = hasVessel ? 3.3 : 0;
         if (entry.role === 'vesselBase') {
-          bottomPx = 0;
-          widthPct = 102;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.02;
         } else if (slug === 'ribeye_steak' || entry.prio <= 1) {
-          bottomPx = hasVessel ? 8 : 0;
-          widthPct = hasVessel ? 94 : 100;
+          bottomPct = vesselLift;
+          scale = hasVessel ? 0.94 : ((adj && typeof adj.scale === 'number') ? adj.scale : 1.00);
         } else if (slug === 'herb_butter') {
-          bottomPx = (hasVessel ? 8 : 0) + 18;
-          widthPct = 46;
+          bottomPct = vesselLift + ((adj && typeof adj.liftPct === 'number') ? adj.liftPct : 7.5);
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.46;
           zIndex = 24;
         } else if (slug === 'sea_salt' || slug === 'black_pepper' || slug === 'garlic' || entry.prio >= 5) {
-          bottomPx = (hasVessel ? 8 : 0) + 14 + (flatScatterCount * 2);
-          widthPct = 76;
+          const baseScatter = (adj && typeof adj.liftPct === 'number') ? adj.liftPct : 5.8;
+          bottomPct = vesselLift + baseScatter + (flatScatterCount * 0.8);
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.76;
           flatScatterCount++;
         } else {
-          curY = Math.max(curY, (hasVessel ? 8 : 0) + 12) + 4;
-          bottomPx = curY;
-          widthPct = 78;
+          curPct = Math.max(curPct, vesselLift + 5.0) + ((adj && typeof adj.liftPct === 'number') ? adj.liftPct : 1.8);
+          bottomPct = curPct;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.78;
         }
       } else if (stackMode === 'bowl') {
-        const spec = BOWL_SPECS[slug];
         if (entry.role === 'vesselBase') {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 100;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.00;
         } else if (idx === 0) {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 96;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.96;
         } else {
-          const lift = spec ? spec.lift : (entry.prio <= 0 ? 16 : 6);
-          curY += lift;
-          bottomPx = curY;
-          widthPct = spec ? spec.width : (entry.prio <= 0 ? 82 : 72);
+          const defaultLift = entry.prio <= 0 ? 6.7 : 2.5;
+          const lift = (adj && typeof adj.liftPct === 'number') ? adj.liftPct : defaultLift;
+          curPct += lift;
+          bottomPct = curPct;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : (entry.prio <= 0 ? 0.82 : 0.72);
         }
       } else if (stackMode === 'plate') {
-        const spec = PLATE_SPECS[slug];
         if (entry.role === 'vesselBase') {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 100;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.00;
         } else if (idx === 0) {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = spec ? spec.width : 96;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 0.96;
         } else {
-          const lift = spec ? spec.lift : (entry.prio <= 0 ? 20 : 6);
-          curY += lift;
-          bottomPx = curY;
-          widthPct = spec ? spec.width : (entry.prio <= 0 ? 84 : 72);
+          const defaultLift = entry.prio <= 0 ? 8.3 : 2.5;
+          const lift = (adj && typeof adj.liftPct === 'number') ? adj.liftPct : defaultLift;
+          curPct += lift;
+          bottomPct = curPct;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : (entry.prio <= 0 ? 0.84 : 0.72);
         }
       } else {
-        // Default: 'tower' (Burgers & Sandos)
+        // Default: 'tower' (Burgers & Crispy Chicken Sandos)
         if (entry.role === 'vesselBase') {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = 104;
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : 1.04;
         } else if (idx === 0) {
-          curY = 0;
-          bottomPx = 0;
-          widthPct = getTowerWidth(slug, entry.prio);
+          curPct = 0;
+          bottomPct = 0;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : getDefaultTowerScale(entry.prio);
         } else {
-          const lift = getTowerLift(slug, entry.prio);
-          curY += lift;
-          bottomPx = curY;
-          widthPct = getTowerWidth(slug, entry.prio);
+          let lift = (adj && typeof adj.liftPct === 'number') ? adj.liftPct : getDefaultTowerLiftPct(entry.prio);
+          // Double-stacking a second patty directly atop another patty uses a compact patty-on-patty lift
+          if (entry.prio === 1 && prevPrio === 1) {
+            lift = Math.min(lift, 4.5);
+          }
+          curPct += lift;
+          bottomPct = curPct;
+          scale = (adj && typeof adj.scale === 'number') ? adj.scale : getDefaultTowerScale(entry.prio);
         }
         if (entry.role === 'topCap') {
           zIndex = 30;
         }
       }
 
+      prevPrio = entry.prio;
+      const roundedPct = Math.round(bottomPct * 100) / 100;
       return Object.assign({}, entry, {
         sortedIdx: idx,
-        bottomPx,
-        widthPct,
+        bottomPct: roundedPct,
+        bottomPx: Math.round(roundedPct * 2.4),
+        scale,
+        widthPct: Math.round(scale * 1000) / 10,
+        offsetXPct,
+        rotateDeg,
         zIndex,
         stackMode
       });
@@ -716,10 +760,17 @@
         `onload="window.OUB_STACKER&&window.OUB_STACKER.handleImgLoad(this,'${safeSlugJs}')" ` +
         `onerror="window.OUB_STACKER&&window.OUB_STACKER.handleImgError(this,'${safeSlugJs}')">`;
 
+    const bottomVal = Number.isFinite(entry.bottomPct) ? `${entry.bottomPct.toFixed(2)}%` : `${entry.bottomPx || 0}px`;
+    const scaleVal = Number.isFinite(entry.scale) ? entry.scale : ((entry.widthPct || 100) / 100);
+    const offsetXVal = Number.isFinite(entry.offsetXPct) ? entry.offsetXPct : 0;
+    const rotVal = Number.isFinite(entry.rotateDeg) ? entry.rotateDeg : 0;
+
     const styleParts = [
       `--layer-idx:${entry.sortedIdx}`,
-      `--layer-bottom:${entry.bottomPx}px`,
-      `--layer-scale:${(entry.widthPct / 100).toFixed(3)}`,
+      `--layer-bottom:${bottomVal}`,
+      `--layer-scale:${scaleVal.toFixed(3)}`,
+      `--layer-x:${offsetXVal.toFixed(2)}%`,
+      `--layer-rot:${rotVal.toFixed(2)}deg`,
       `z-index:${entry.zIndex}`
     ].join(';');
 
@@ -868,9 +919,15 @@
 
       if (existingNode) {
         if (entry.role === 'ingredient') existingNode.classList.remove('drop-bounce');
+        const bottomVal = Number.isFinite(entry.bottomPct) ? `${entry.bottomPct.toFixed(2)}%` : `${entry.bottomPx || 0}px`;
+        const scaleVal = Number.isFinite(entry.scale) ? entry.scale : ((entry.widthPct || 100) / 100);
+        const offsetXVal = Number.isFinite(entry.offsetXPct) ? entry.offsetXPct : 0;
+        const rotVal = Number.isFinite(entry.rotateDeg) ? entry.rotateDeg : 0;
         existingNode.style.setProperty('--layer-idx', String(entry.sortedIdx));
-        existingNode.style.setProperty('--layer-bottom', `${entry.bottomPx}px`);
-        existingNode.style.setProperty('--layer-scale', (entry.widthPct / 100).toFixed(3));
+        existingNode.style.setProperty('--layer-bottom', bottomVal);
+        existingNode.style.setProperty('--layer-scale', scaleVal.toFixed(3));
+        existingNode.style.setProperty('--layer-x', `${offsetXVal.toFixed(2)}%`);
+        existingNode.style.setProperty('--layer-rot', `${rotVal.toFixed(2)}deg`);
         existingNode.style.zIndex = String(entry.zIndex);
         existingNode.classList.toggle('sloppy-tilt', isTopSloppy && entry.sortedIdx % 2 === 0);
         existingNode.classList.toggle('sloppy-tilt-alt', isTopSloppy && entry.sortedIdx % 2 === 1);
@@ -1034,11 +1091,13 @@
   window.OUB_STACKER = {
     DEFAULT_SLUG_ALIASES,
     LAYER_PRIORITY,
+    LAYER_ADJUST,
     ING_PNG_STATUS,
     HERO_IMG_STATUS,
     slugifyIngredient,
     resolveIngredientAsset,
     getLayerPriority,
+    getLayerAdjust,
     resolveStackMode,
     buildLayerEntries,
     computeLayerLayout,
