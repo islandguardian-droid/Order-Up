@@ -1,4 +1,4 @@
-/* Order Up — American Cuisine Module (v2.2.2) */
+/* Order Up — American Cuisine Module (v2.2.4) */
 (() => {
   'use strict';
 
@@ -56,6 +56,7 @@
       {
         id: 'am_smash_burger', name: 'Smash Burger', cuisine: 'american', type: 'main', tier: 1,
         basePrice: 8, unlockCost: 0,
+        img: './assets/dishes/am_smash_burger.png',
         stackMode: 'tower',
         topCap: 'burger_bun_top',
         artMap: {
@@ -75,6 +76,7 @@
       {
         id: 'am_hot_dog', name: 'Classic Hot Dog', cuisine: 'american', type: 'main', tier: 2,
         basePrice: 11, unlockCost: 110,
+        img: './assets/dishes/am_hot_dog.png',
         stackMode: 'cradle',
         artMap: HOTDOG_ART_MAP,
         steps: [
@@ -88,6 +90,7 @@
       {
         id: 'am_chicken_sando', name: 'Crispy Chicken Sando', cuisine: 'american', type: 'main', tier: 3,
         basePrice: 15, unlockCost: 240,
+        img: './assets/dishes/am_chicken_sando.png',
         stackMode: 'tower',
         topCap: 'burger_bun_top',
         artMap: {
@@ -106,6 +109,7 @@
       {
         id: 'am_bbq_double', name: 'BBQ Bacon Double', cuisine: 'american', type: 'main', tier: 4,
         basePrice: 21, unlockCost: 520,
+        img: './assets/dishes/am_bbq_double.png',
         stackMode: 'tower',
         topCap: 'burger_bun_top',
         artMap: {
@@ -125,6 +129,7 @@
       {
         id: 'am_ribeye', name: 'Dry-Aged Ribeye', cuisine: 'american', type: 'main', tier: 5, unlockTier: 4,
         basePrice: 30, unlockCost: 950,
+        img: './assets/dishes/am_ribeye.png',
         stackMode: 'flat',
         artMap: {
           patty: 'ribeye_steak', steak: 'ribeye_steak', ribeye: 'ribeye_steak',
@@ -143,6 +148,7 @@
       {
         id: 'am_fries', name: 'Crinkle Fries', cuisine: 'american', type: 'side', tier: 1,
         basePrice: 5, unlockCost: 55,
+        img: './assets/dishes/am_fries.png',
         stackMode: 'plate',
         vesselBase: 'fry_basket',
         vesselFill: 'french_fries',
@@ -162,6 +168,7 @@
       {
         id: 'am_onion_rings', name: 'Beer-Battered Onion Rings', cuisine: 'american', type: 'side', tier: 2,
         basePrice: 7, unlockCost: 130,
+        img: './assets/dishes/am_onion_rings.png',
         stackMode: 'plate',
         vesselBase: 'fry_basket',
         artMap: { bbq_sauce: 'bbq_sauce', ketchup: 'ketchup_burger', spicy_mayo: 'spicy_mayo' },
@@ -173,6 +180,7 @@
       {
         id: 'am_mac_cheese', name: 'Loaded Mac & Cheese', cuisine: 'american', type: 'side', tier: 3,
         basePrice: 10, unlockCost: 260,
+        img: './assets/dishes/am_mac_cheese.png',
         stackMode: 'bowl',
         vesselBase: 'mac_bowl',
         artMap: {
@@ -191,6 +199,7 @@
       {
         id: 'am_cola', name: 'Draft Cola', cuisine: 'american', type: 'drink', tier: 1,
         basePrice: 4, unlockCost: 45,
+        img: './assets/dishes/am_cola.png',
         steps: [{ type: 'drink', label: 'Fountain Pour' }],
         drinkConfig: { mode: 'iced', flavors: SODA_FLAVORS },
         baseIngredients: [],
@@ -200,6 +209,7 @@
       {
         id: 'am_milkshake', name: 'Vanilla Milkshake', cuisine: 'american', type: 'drink', tier: 2,
         basePrice: 6, unlockCost: 115,
+        img: './assets/dishes/am_milkshake.png',
         steps: [
           { type: 'tap', label: 'Spin Blender', taps: 4 },
           { type: 'drink', label: 'Pour & Whip' }
@@ -212,6 +222,7 @@
       {
         id: 'am_rb_float', name: 'Root Beer Float', cuisine: 'american', type: 'drink', tier: 3,
         basePrice: 8, unlockCost: 210,
+        img: './assets/dishes/am_rb_float.png',
         steps: [
           { type: 'drink', label: 'Pour Soda Base' },
           { type: 'tap', label: 'Drop Scoop', taps: 3 }
@@ -231,6 +242,7 @@
         tier: 2,
         prereqs: ['am_fries'],
         basePrice: 12,
+        img: './assets/dishes/am_secret_cheese_fries.png',
         stackMode: 'plate',
         vesselBase: 'paper_tray',
         vesselFill: 'french_fries',
@@ -258,6 +270,7 @@
         tier: 2,
         prereqs: ['am_hot_dog'],
         basePrice: 15,
+        img: './assets/dishes/am_secret_chili_dog.png',
         stackMode: 'cradle',
         vesselBase: 'paper_tray',
         artMap: HOTDOG_ART_MAP,
@@ -280,6 +293,7 @@
         tier: 2,
         prereqs: ['am_smash_burger'],
         basePrice: 17,
+        img: './assets/dishes/am_secret_animal_smash.png',
         stackMode: 'tower',
         topCap: 'burger_bun_top',
         artMap: {
@@ -306,6 +320,7 @@
         tier: 2,
         prereqs: ['am_cola'],
         basePrice: 10,
+        img: './assets/dishes/am_secret_dirty_soda.png',
         hint: 'Unlock Draft Cola — soda fanatics order it spiked with sweet cream and extra ice.',
         customerQuip: 'You didn’t hear it from me… slide me an Order Up Dirty Soda with sweet cream!',
         steps: [

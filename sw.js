@@ -1,5 +1,5 @@
-const APP_VERSION = 'v2.2.3';
-const CACHE_NAME = 'order-up-v2.2.3';
+const APP_VERSION = 'v2.2.4';
+const CACHE_NAME = 'order-up-v2.2.4';
 const CORE_ASSETS = [
   './',
   './index.html',
