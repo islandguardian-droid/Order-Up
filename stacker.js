@@ -1,4 +1,4 @@
-/* Order Up — Unified 30° Grounded PNG Ingredient Stacker (v2.2.3) */
+/* Order Up — Unified 30° Grounded PNG Ingredient Stacker (v2.2.4) */
 (() => {
   'use strict';
 
@@ -949,12 +949,37 @@
   }
 
   /**
+   * Universal 20-cuisine transparent `.png` Hero Dish resolver.
+   * Accepts a dish object (`dish.img` / `dish.art`, normalizing any legacy `.jpg`
+   * to `.png`) or a dish ID string, auto-deriving `./assets/dishes/<dishId>.png`.
+   */
+  function resolveHeroDishAsset(dishOrId) {
+    const dish = (dishOrId && typeof dishOrId === 'object') ? dishOrId : null;
+    const id = dish ? String(dish.id || '') : String(dishOrId || '');
+    const rawRef = dish ? (dish.img || dish.art || '') : '';
+    if (rawRef) {
+      const normalized = String(rawRef).trim().replace(/\.jpe?g(\?.*)?$/i, '.png$1');
+      if (normalized.startsWith('./') || normalized.startsWith('/') || normalized.startsWith('http')) {
+        return { dishId: id, src: normalized };
+      }
+      const slug = normalized.replace(/\.png$/i, '');
+      return { dishId: id, src: `./assets/dishes/${encodeURIComponent(slug)}.png` };
+    }
+    return {
+      dishId: id,
+      src: id ? `./assets/dishes/${encodeURIComponent(id)}.png` : ''
+    };
+  }
+
+  /**
    * Serve Reveal Renderer for `DING! SERVE` / `Table X!`:
-   * - Attempts Hero Dish art (`./assets/dishes/<dishId>.png`, then `.jpg`).
-   * - If no Hero Dish image exists and the dish has unified PNG stack layers
-   *   (with automatic `vesselBase` + `topCap` crown drop settle animation!),
-   *   displays the capped grounded stack seamlessly on the Tier backdrop.
-   * - Otherwise falls back cleanly to the finished inline SVG card.
+   * - Clean finish (Perfect/Good, NOT Serve It Sloppy): cross-fades smoothly to the
+   *   single grounded transparent Hero Dish `.png` resting flush on the counter shadow
+   *   (`object-fit: contain`, transparent background, alpha-grounded, no boxy frame).
+   * - Serve It Sloppy (`item.flaw` or `item.quality === 'sloppy'`): keeps the messy
+   *   tilted stacked dish (or sloppy SVG card) instead of swapping to a pristine Hero PNG.
+   * - Fallback: if a cuisine's hero `.png` hasn't been uploaded yet, displays the capped
+   *   30° ingredient stack (with `vesselBase` + `topCap` drop settle) or finished SVG.
    */
   function renderServeRevealItem(item, opts = {}) {
     const dish = item && item.dish;
@@ -962,6 +987,7 @@
     const size = opts.size || 124;
     const tier = opts.tier || 1;
     const isSingle = !!opts.isSingle;
+    const isSloppy = !!(item.flaw || item.quality === 'sloppy');
     const renderFinishedFallback = typeof opts.renderFinishedVisual === 'function'
       ? opts.renderFinishedVisual
       : () => '';
@@ -970,104 +996,137 @@
       ? item.builtStack
       : (Array.isArray(dish.baseIngredients) ? dish.baseIngredients : []);
 
-    const canStackReveal = !!(
+    const stepType = Array.isArray(item.scoopOrder) && item.scoopOrder.length > 0 ? 'scoop_tower' : 'build';
+    const stackLayout = (
       dish.type !== 'drink' &&
       (stackedList.length > 0 || dish.vesselFill) &&
       (dish.stackMode || dish.vesselBase || dish.topCap || (Array.isArray(item.builtStack) && item.builtStack.length > 0))
-    );
+    )
+      ? buildLayerEntries(stackedList, dish, { stepType, includeVessel: true, includeTopCap: true })
+      : [];
 
-    if (!canStackReveal) {
-      return renderFinishedFallback(dish.id, { mode: 'finished', size, tier, flaw: item.flaw, reveal: true });
-    }
-
-    const stepType = Array.isArray(item.scoopOrder) && item.scoopOrder.length > 0 ? 'scoop_tower' : 'build';
-    const stackLayout = buildLayerEntries(stackedList, dish, {
-      stepType,
-      includeVessel: true,
-      includeTopCap: true
-    });
-    const anyMissing = stackLayout.length === 0 || stackLayout.some((e) => ING_PNG_STATUS[e.ingId] === 'missing');
-    if (anyMissing) {
-      return renderFinishedFallback(dish.id, { mode: 'finished', size, tier, flaw: item.flaw, reveal: true });
-    }
-
-    const encId = encodeURIComponent(dish.id);
-    const pngSrc = `./assets/dishes/${encId}.png`;
-    const jpgSrc = `./assets/dishes/${encId}.jpg`;
-    const heroKnownMissing = HERO_IMG_STATUS[dish.id] === 'missing';
-    const heroKnownOk = HERO_IMG_STATUS[dish.id] === 'ok';
-    const stackHtml = renderIngredientStackOverlay(stackedList, dish, {
-      stepType,
-      flaw: item.flaw,
-      includeTopCap: true,
-      renderFallbackSvg: opts.renderFallbackSvg
-    });
+    const hasValidStack = stackLayout.length > 0 && !stackLayout.some((e) => ING_PNG_STATUS[e.ingId] === 'missing');
     const fallbackCardHtml = renderFinishedFallback(dish.id, { mode: 'finished', size, tier, flaw: item.flaw, reveal: true });
 
-    if (heroKnownOk) {
+    // Serve It Sloppy: preserve the messy stacked dish (or sloppy SVG card), never swap to pristine Hero PNG
+    if (isSloppy) {
+      if (!hasValidStack) {
+        return fallbackCardHtml;
+      }
+      const sloppyStackHtml = renderIngredientStackOverlay(stackedList, dish, {
+        stepType,
+        flaw: item.flaw || 'sloppy',
+        includeTopCap: true,
+        renderFallbackSvg: opts.renderFallbackSvg
+      });
+      const wrapCls = ['serve-stack-reveal', isSingle ? 'is-single-serve' : 'is-multi-serve', 'is-sloppy'].join(' ');
+      const styleAttr = isSingle ? '' : ` style="width:${size}px;height:${size}px;"`;
+      return `<div class="${wrapCls}" data-dish-id="${escapeHtml(dish.id)}"${styleAttr}>` +
+        `<div class="serve-stack-wrap">${sloppyStackHtml}</div>` +
+        `<div class="serve-svg-fallback" style="display:none">${fallbackCardHtml}</div>` +
+        `</div>`;
+    }
+
+    // Clean finish (Perfect / Good): attempt unboxed grounded transparent Hero Dish `.png`
+    const heroAsset = resolveHeroDishAsset(dish);
+    const heroKnownMissing = !heroAsset.src || HERO_IMG_STATUS[dish.id] === 'missing';
+    const heroKnownOk = !heroKnownMissing && HERO_IMG_STATUS[dish.id] === 'ok';
+
+    // If hero PNG is known missing and there is no live stack, render finished SVG card directly
+    if (heroKnownMissing && !hasValidStack) {
       return fallbackCardHtml;
     }
 
+    const stackHtml = hasValidStack
+      ? renderIngredientStackOverlay(stackedList, dish, {
+          stepType,
+          flaw: null,
+          includeTopCap: true,
+          renderFallbackSvg: opts.renderFallbackSvg
+        })
+      : '';
+
     const safeDishJs = dish.id.replace(/'/g, "\\'");
-    const heroProbeHtml = heroKnownMissing
+    const shadowMode = resolveStackMode(dish, stepType);
+    const isScoop = shadowMode === 'scoop_tower';
+    const heroGroundedHtml = heroKnownMissing
       ? ''
-      : `<div class="serve-hero-probe" style="display:none">${fallbackCardHtml}</div>` +
-        `<img class="serve-hero-tester" src="${pngSrc}" data-fallback-jpg="${jpgSrc}" alt="" aria-hidden="true" style="display:none" ` +
-        `onload="window.OUB_STACKER&&window.OUB_STACKER.handleHeroReady(this,'${safeDishJs}')" ` +
-        `onerror="window.OUB_STACKER&&window.OUB_STACKER.handleHeroError(this,'${safeDishJs}')">`;
+      : `<div class="serve-hero-grounded">` +
+          `<div class="stack-contact-shadow ${isScoop ? 'shadow-scoop' : ''} shadow-mode-${shadowMode}" aria-hidden="true"></div>` +
+          `<img class="serve-hero-png${heroKnownOk ? ' loaded' : ''}" src="${heroAsset.src}" alt="${escapeHtml(dish.name)}" ` +
+          `onload="window.OUB_STACKER&&window.OUB_STACKER.handleHeroReady(this,'${safeDishJs}')" ` +
+          `onerror="window.OUB_STACKER&&window.OUB_STACKER.handleHeroError(this,'${safeDishJs}')">` +
+        `</div>`;
 
     const wrapCls = [
       'serve-stack-reveal',
       isSingle ? 'is-single-serve' : 'is-multi-serve',
-      item.flaw ? 'is-sloppy' : ''
+      heroKnownOk ? 'is-hero-active' : '',
+      !hasValidStack ? 'is-hero-only' : ''
     ].filter(Boolean).join(' ');
 
     const styleAttr = isSingle ? '' : ` style="width:${size}px;height:${size}px;"`;
     return `<div class="${wrapCls}" data-dish-id="${escapeHtml(dish.id)}"${styleAttr}>` +
-      `<div class="serve-stack-wrap">${stackHtml}</div>` +
-      heroProbeHtml +
-      `<div class="serve-svg-fallback" style="display:none">${fallbackCardHtml}</div>` +
+      (hasValidStack ? `<div class="serve-stack-wrap">${stackHtml}</div>` : '') +
+      heroGroundedHtml +
+      `<div class="serve-svg-fallback" style="display:${(!hasValidStack && heroKnownMissing) ? 'flex' : 'none'}">${fallbackCardHtml}</div>` +
       `</div>`;
   }
 
   function handleHeroReady(img, dishId) {
     if (!img) return;
     HERO_IMG_STATUS[dishId] = 'ok';
+    applyAlphaGrounding(img);
+    img.classList.add('loaded');
     const root = img.closest('.serve-stack-reveal');
     if (!root) return;
-    const stackWrap = root.querySelector('.serve-stack-wrap');
-    const heroProbe = root.querySelector('.serve-hero-probe');
-    if (stackWrap) stackWrap.style.display = 'none';
-    if (heroProbe) heroProbe.style.display = 'flex';
+    root.classList.add('is-hero-active');
+    const svgFallback = root.querySelector('.serve-svg-fallback');
+    if (svgFallback) svgFallback.style.display = 'none';
   }
 
   function handleHeroError(img, dishId) {
     if (!img) return;
-    if (!img.dataset.triedJpg) {
-      img.dataset.triedJpg = '1';
-      img.src = img.dataset.fallbackJpg;
-      return;
-    }
     HERO_IMG_STATUS[dishId] = 'missing';
-    img.remove();
+    const root = img.closest('.serve-stack-reveal');
+    const heroBox = img.closest('.serve-hero-grounded');
+    if (heroBox) heroBox.remove();
+    if (!root) return;
+    root.classList.remove('is-hero-active');
+    const hasStack = !!root.querySelector('.serve-stack-wrap');
+    if (!hasStack || root.dataset.svgFallback === '1') {
+      const svgFallback = root.querySelector('.serve-svg-fallback');
+      if (svgFallback) svgFallback.style.display = 'flex';
+    }
   }
 
   /**
-   * Binds stack images inside a serve-reveal container so if any ingredient PNG
-   * fails to load, it gracefully swaps to the dish's finished SVG card.
+   * Binds stack & hero images inside a serve-reveal container so cached images
+   * alpha-ground immediately and any missing PNG gracefully falls back.
    */
   function bindServeStackImages(containerEl) {
     if (!containerEl) return;
     containerEl.querySelectorAll('.serve-stack-reveal').forEach((root) => {
+      const dishId = root.getAttribute('data-dish-id') || '';
+      const heroImg = root.querySelector('img.serve-hero-png');
+      if (heroImg && heroImg.complete) {
+        if (heroImg.naturalWidth > 0) {
+          handleHeroReady(heroImg, dishId);
+        } else {
+          handleHeroError(heroImg, dishId);
+        }
+      }
+
       const swapToSvgFallback = () => {
         if (root.dataset.svgFallback === '1') return;
-        const heroProbe = root.querySelector('.serve-hero-probe');
-        if (heroProbe && heroProbe.style.display === 'flex') return;
+        if (root.classList.contains('is-hero-active')) return;
         root.dataset.svgFallback = '1';
         const stackWrap = root.querySelector('.serve-stack-wrap');
         const svgFallback = root.querySelector('.serve-svg-fallback');
         if (stackWrap) stackWrap.style.display = 'none';
-        if (svgFallback) svgFallback.style.display = 'flex';
+        if (svgFallback && !root.querySelector('.serve-hero-grounded')) {
+          svgFallback.style.display = 'flex';
+        }
       };
       root.querySelectorAll('.serve-stack-wrap img.ing-png').forEach((img) => {
         const slug = img.closest('.ing-stack-item')?.getAttribute('data-ing-slug') || '';
@@ -1096,6 +1155,7 @@
     HERO_IMG_STATUS,
     slugifyIngredient,
     resolveIngredientAsset,
+    resolveHeroDishAsset,
     getLayerPriority,
     getLayerAdjust,
     resolveStackMode,

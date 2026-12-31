@@ -1336,14 +1336,21 @@
     }
 
     const svg = buildDishSVG(dish, { finished: true, flaw: opts.flaw });
-    const encId = encodeURIComponent(dish.id);
-    const pngSrc = `./assets/dishes/${encId}.png`;
-    const jpgSrc = `./assets/dishes/${encId}.jpg`;
-    return `<div class="${cls}" data-tier="${tier}" style="${style}">` +
+    const pngSrc = STACKER
+      ? STACKER.resolveHeroDishAsset(dish).src
+      : `./assets/dishes/${encodeURIComponent(dish.id)}.png`;
+    const heroStatus = STACKER && STACKER.HERO_IMG_STATUS ? STACKER.HERO_IMG_STATUS[dish.id] : null;
+    const knownOk = heroStatus === 'ok';
+    const knownMissing = heroStatus === 'missing';
+    const safeDishJs = dish.id.replace(/'/g, "\\'");
+    const imgHtml = knownMissing
+      ? ''
+      : `<img class="dish-img dish-img-png${knownOk ? ' loaded' : ''}" src="${pngSrc}" alt="${escapeHtml(dish.name)}" loading="lazy" ` +
+        `onload="this.classList.add('loaded');if(this.parentElement)this.parentElement.classList.add('has-hero-png');if(window.OUB_STACKER)window.OUB_STACKER.HERO_IMG_STATUS['${safeDishJs}']='ok';" ` +
+        `onerror="this.style.display='none';if(window.OUB_STACKER)window.OUB_STACKER.HERO_IMG_STATUS['${safeDishJs}']='missing';">`;
+    return `<div class="${cls}${knownOk ? ' has-hero-png' : ''}" data-tier="${tier}" style="${style}">` +
       backdropHtml +
-      `<img class="dish-img dish-img-png" src="${pngSrc}" data-fallback-jpg="${jpgSrc}" alt="${escapeHtml(dish.name)}" loading="lazy" ` +
-      `onload="this.classList.add('loaded')" ` +
-      `onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.classList.remove('dish-img-png');this.src=this.dataset.fallbackJpg;}else{this.style.display='none';}">` +
+      imgHtml +
       `<div class="dish-svg-fallback">${svg}</div>` +
       `</div>`;
   }

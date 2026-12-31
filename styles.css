@@ -2288,6 +2288,53 @@ button:disabled {
   position: relative;
   width: 100%;
   height: 100%;
+  opacity: 1;
+  transition: opacity 0.28s ease;
+}
+.serve-stack-reveal.is-hero-active .serve-stack-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+.serve-stack-reveal .serve-hero-grounded {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 82%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 6;
+}
+.serve-stack-reveal.is-hero-active .serve-hero-grounded {
+  opacity: 1;
+}
+.serve-stack-reveal .serve-hero-png {
+  position: relative;
+  width: min(74%, 250px);
+  height: min(100%, 250px);
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transform: translateY(var(--alpha-ground-y, 0%));
+  filter: drop-shadow(0 6px 10px rgba(24, 16, 10, 0.34));
+  z-index: 4;
+}
+.serve-stack-reveal.is-multi-serve .serve-hero-grounded {
+  bottom: 4%;
+  height: 92%;
+}
+.serve-stack-reveal.is-multi-serve .serve-hero-png {
+  width: 96%;
+  height: 96%;
 }
 .serve-stack-reveal.is-multi-serve .ing-stack-layer {
   bottom: 2%;
@@ -2296,7 +2343,6 @@ button:disabled {
   transform: translateX(-50%) scale(0.56);
   transform-origin: center bottom;
 }
-.serve-stack-reveal .serve-hero-probe,
 .serve-stack-reveal .serve-svg-fallback {
   width: 100%;
   height: 100%;
@@ -2306,6 +2352,27 @@ button:disabled {
 .stage-tray-row.serve-single-grounded {
   width: 100%;
   height: 100%;
+}
+/* Clean transparent PNG thumbnails on Menu cards, Hub & Receipt (no boxed frames) */
+.dish-visual.has-hero-png {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.dish-visual.has-hero-png .tier-backdrop,
+.dish-visual.has-hero-png .dish-svg-fallback {
+  opacity: 0;
+  visibility: hidden;
+}
+.dish-visual.has-hero-png img.dish-img.dish-img-png {
+  object-fit: contain;
+  padding: 2%;
+  background: transparent;
+  filter: drop-shadow(0 5px 8px rgba(31, 25, 21, 0.28));
+}
+.dish-visual.secret-frame.has-hero-png img.dish-img.dish-img-png {
+  filter: drop-shadow(0 4px 10px rgba(147, 51, 234, 0.36));
 }
 .ing-stack-item .ing-svg-fallback {
   position: absolute;
