@@ -3687,4 +3687,965 @@ button:disabled {
   font-weight: 800;
 }
 
+/* =====================================================================
+   v2.2.0 — TRASH CAN, STAFF BRIGADE, TABLE X! & CLOSING CHORES
+   ===================================================================== */
+
+/* Distinct Trash Can tile on Spatial Kitchen Grid */
+.kg-station.cat-trash {
+  background: linear-gradient(145deg, #64748B, #475569);
+  border-color: #1E293B;
+  color: #F8FAFC;
+}
+
+/* Service Tab Morning Chore Banners */
+.chore-morning-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  border: 2px solid transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+.chore-morning-banner.penalty {
+  background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+  border-color: #FB923C;
+  color: #7C2D12;
+}
+.chore-morning-banner.spotless {
+  background: linear-gradient(135deg, #ECFDF5, #D1FAE5);
+  border-color: #34D399;
+  color: #065F46;
+}
+.chore-morning-banner.restroom {
+  background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+  border-color: #FCA5A5;
+  color: #991B1B;
+}
+.chore-banner-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.chore-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+.chore-banner-text strong {
+  font-size: 0.84rem;
+  font-weight: 900;
+}
+
+/* Kitchen Tab: Staff Brigade Roster */
+.staff-payroll-pill {
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1.5px solid #F59E0B;
+}
+.staff-wage-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 0.67rem;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.staff-duty-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+  border: 2px solid transparent;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.staff-duty-btn:active {
+  transform: scale(0.95);
+}
+.staff-duty-btn.on {
+  background: #DCFCE7;
+  color: #166534;
+  border-color: #22C55E;
+}
+.staff-duty-btn.off {
+  background: #F1F5F9;
+  color: #64748B;
+  border-color: #CBD5E1;
+}
+.staff-row.off-duty {
+  opacity: 0.82;
+}
+
+/* Tier 2+ Waiter Badge on Serve Pad */
+.waiter-run-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border: 1.5px solid #D97706;
+  color: #78350F;
+  font-size: 0.78rem;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.18);
+}
+
+/* Tier 2+ "Table X!" Portrait Floorplan Drop-Off */
+.table-run-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+.table-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.table-run-callout {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #991B1B;
+  background: #FEF3C7;
+  border: 2px solid #F59E0B;
+  border-radius: 10px;
+  padding: 4px 10px;
+  letter-spacing: 0.02em;
+}
+.table-run-status {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #B45309;
+  text-align: right;
+}
+.table-run-status.chilly {
+  color: #0369A1;
+}
+.hotplate-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+}
+.hotplate-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F97316, #EF4444);
+  border-radius: 999px;
+  transition: width 0.06s linear;
+}
+.hotplate-fill.warn {
+  background: linear-gradient(90deg, #F59E0B, #EA580C);
+}
+.hotplate-fill.cold {
+  background: #38BDF8;
+}
+.table-floorplan-grid {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+}
+.table-seat-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 5px 4px;
+  border-radius: 12px;
+  border: 2px solid #C2A88B;
+  background: linear-gradient(180deg, #FFFBF0 0%, #F5E6CC 100%);
+  color: #3E2723;
+  font-family: var(--font-display);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 #B69572;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.table-seat-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #B69572;
+}
+.table-seat-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.table-seat-num {
+  font-size: 0.92rem;
+  font-weight: 900;
+  margin-top: 2px;
+}
+.table-seat-btn.hit-good {
+  background: linear-gradient(180deg, #BBF7D0, #4ADE80);
+  border-color: #15803D;
+  color: #052E16;
+  transform: scale(1.04);
+}
+.table-seat-btn.hit-wrong {
+  background: linear-gradient(180deg, #FECACA, #F87171);
+  border-color: #991B1B;
+  color: #450A0A;
+}
+.table-seat-btn.hint-target {
+  border-color: #16A34A;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+}
+.table-run-flash {
+  min-height: 20px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.table-run-flash.show {
+  opacity: 1;
+}
+.table-run-flash.good { color: #15803D; }
+.table-run-flash.chilly { color: #0369A1; }
+.table-run-flash.wrong { color: #B91C1C; }
+
+/* Closing Time Checklist Modal */
+.chores-modal {
+  width: min(94vw, 420px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #FFFDF7;
+  border: 3px solid var(--chalk);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+}
+.chores-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chores-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.chore-tips-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  border: 1.5px solid #22C55E;
+  color: #166534;
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.chore-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: #FFFFFF;
+  text-align: left;
+  touch-action: manipulation;
+}
+.chore-row.todo {
+  cursor: pointer;
+  border-color: #D97706;
+  background: linear-gradient(180deg, #FFFDF7, #FEF3C7);
+  box-shadow: 0 2px 0 rgba(180, 83, 9, 0.25);
+}
+.chore-row.todo:active {
+  transform: translateY(1px);
+}
+.chore-row.done {
+  border-color: #86EFAC;
+  background: #F0FDF4;
+}
+.chore-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.chore-row-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.chore-row-name {
+  font-weight: 900;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.chore-row-sub {
+  font-size: 0.71rem;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+.chore-play-pill {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #B91C1C;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chore-status-pill.done {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #166534;
+  border: 1.5px solid #4ADE80;
+  font-size: 0.7rem;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chore-outcome-banner {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.chore-outcome-banner.spotless {
+  background: #ECFDF5;
+  border: 1.5px solid #34D399;
+  color: #065F46;
+}
+.chore-outcome-banner.warn {
+  background: #FFF7ED;
+  border: 1.5px solid #FDBA74;
+  color: #9A3412;
+}
+
+/* Shared Minigame Header */
+.chore-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.chore-mini-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.chore-mini-count {
+  font-size: 0.75rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #334155;
+}
+.chore-mini-sub {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: center;
+  margin-bottom: 10px;
+}
+.chore-synergy-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #166534;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+/* Minigame 1: Circular Sponge Scrub */
+.dish-scrub-stage {
+  position: relative;
+  width: 100%;
+  height: 235px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 100%);
+  border: 2px solid #7DD3FC;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+.dish-plate-rim {
+  width: 204px;
+  height: 204px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #FFFFFF, #E2E8F0);
+  border: 4px solid #CBD5E1;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dish-plate-inner {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF, #F1F5F9);
+  border: 2px solid #E2E8F0;
+  overflow: hidden;
+}
+.dish-grime-blob {
+  position: absolute;
+  border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.06s linear;
+  filter: blur(0.4px);
+}
+.dish-grime-blob.cleared {
+  opacity: 0 !important;
+  transform: translate(-50%, -50%) scale(0.1) !important;
+}
+.dish-sparkle-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(236, 253, 245, 0.85);
+  color: #065F46;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 900;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.dish-sparkle-overlay.show {
+  opacity: 1;
+}
+.dish-sponge-cursor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  font-size: 2rem;
+  pointer-events: none;
+  opacity: 0.72;
+  transition: opacity 0.1s ease, transform 0.1s ease;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+}
+.dish-sponge-cursor.active {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.15) rotate(-10deg);
+}
+.dish-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95), rgba(56, 189, 248, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  animation: choreBubbleRise 0.52s ease-out forwards;
+}
+@keyframes choreBubbleRise {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.5); }
+  100% { opacity: 0; transform: translate(-50%, -170%) scale(1.3); }
+}
+
+/* Minigame 2: Spray, Squeegee & Dumpster Toss */
+.kitchen-beats-bar {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.kbeat-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  background: #F1F5F9;
+  color: #64748B;
+}
+.kbeat-pill.active {
+  background: #0284C7;
+  color: #FFFFFF;
+}
+.kbeat-pill.done {
+  background: #DCFCE7;
+  color: #166534;
+}
+.steel-counter {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #CBD5E1 0%, #94A3B8 50%, #CBD5E1 100%);
+  border: 3px solid #475569;
+  overflow: hidden;
+  box-shadow: inset 0 3px 10px rgba(15, 23, 42, 0.2);
+}
+.steel-counter.spray-mode {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px 10px;
+  align-items: center;
+}
+.crumb-zone {
+  height: 104px;
+  border-radius: 14px;
+  border: 2px dashed #78350F;
+  background: rgba(120, 53, 15, 0.22);
+  color: #451A03;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+.crumb-zone:active {
+  transform: scale(0.95);
+}
+.crumb-zone.foamed {
+  border-style: solid;
+  border-color: #0284C7;
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.94), rgba(125, 211, 252, 0.88));
+  color: #0369A1;
+}
+.crumb-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.crumb-lbl {
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.steel-counter.squeegee-mode {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+}
+.counter-shine-reveal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(115deg, #F8FAFC 10%, #E2E8F0 40%, #FFFFFF 55%, #CBD5E1 85%);
+}
+.counter-foam-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: rgba(125, 211, 252, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  letter-spacing: 0.2em;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.squeegee-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.squeegee-blade {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 10px;
+  border-radius: 6px;
+  background: #0F172A;
+  border: 2px solid #38BDF8;
+}
+.squeegee-grip {
+  position: relative;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0284C7;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.dumpster-stage {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1E293B 0%, #334155 55%, #475569 100%);
+  border: 2px solid #0F172A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.dumpster-bin {
+  width: 82%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #14532D;
+  transition: transform 0.16s ease;
+}
+.dumpster-bin.caught {
+  transform: scale(1.06);
+}
+.dumpster-lid {
+  height: 10px;
+  background: #0F172A;
+}
+.dumpster-body {
+  background: #166534;
+  color: #DCFCE7;
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-align: center;
+  padding: 10px 8px;
+  letter-spacing: 0.04em;
+}
+.dumpster-arrow {
+  color: #FDE68A;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.trash-bag-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  transition: transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1), opacity 0.25s ease;
+}
+.trash-bag-wrap.tossed {
+  transform: translateY(-135px) scale(0.45) rotate(18deg) !important;
+  opacity: 0;
+}
+.trash-bag-lbl {
+  margin-top: -4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 900;
+}
+
+/* Minigame 3: Quick-Sort Bus Tub */
+.bus-sort-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bus-bin-zone {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease;
+}
+.bus-bin-zone.top {
+  background: #DBEAFE;
+  border-color: #2563EB;
+  color: #1E3A8A;
+}
+.bus-bin-zone.bottom {
+  background: #E2E8F0;
+  border-color: #475569;
+  color: #1E293B;
+}
+.bus-bin-zone.pulse-hit {
+  transform: scale(1.03);
+}
+.bus-tabletop {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #E8C39E, #D4A373);
+  border: 2px solid #9A6B3F;
+  min-height: 132px;
+}
+.bus-item-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  border-radius: 12px;
+  border: 2px solid #FFFFFF;
+  background: rgba(255, 253, 247, 0.94);
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.14);
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+.bus-item-chip.kind-tip {
+  background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+  border-color: #16A34A;
+  color: #14532D;
+}
+.bus-item-chip.selected {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+}
+.bus-item-chip.sorted {
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+.bus-item-chip.wobble-back {
+  animation: busWobble 0.32s ease;
+}
+@keyframes busWobble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  55% { transform: translateX(8px); }
+  80% { transform: translateX(-4px); }
+}
+.bus-item-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.bus-item-lbl {
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.bus-feedback-line {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  min-height: 18px;
+}
+
+/* Minigame 4: Bathroom Plunger Pump + Fresh Roll */
+.bath-caption-box {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #78350F;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-style: italic;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.plunge-meter-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.plunge-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0EA5E9, #22C55E);
+  transition: width 0.2s ease;
+}
+.plunge-stage {
+  position: relative;
+  width: 100%;
+  height: 205px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%);
+  border: 2px solid #7DD3FC;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ns-resize;
+  overflow: hidden;
+}
+.plunge-cue {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0284C7;
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+.plunge-cue.yank {
+  background: #DC2626;
+}
+.plunger-rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+  transition: transform 0.06s linear;
+}
+.plunger-handle {
+  width: 14px;
+  height: 68px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #D97706, #F59E0B, #B45309);
+  border: 2px solid #78350F;
+}
+.plunger-cup {
+  width: 66px;
+  height: 36px;
+  margin-top: -4px;
+  border-radius: 34px 34px 8px 8px;
+  background: linear-gradient(180deg, #EF4444, #B91C1C);
+  border: 2.5px solid #7F1D1D;
+}
+.toilet-bowl-rim {
+  width: 150px;
+  height: 34px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 4px solid #CBD5E1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.toilet-water {
+  width: 118px;
+  height: 18px;
+  border-radius: 50%;
+  background: #38BDF8;
+  transition: transform 0.18s ease;
+}
+.toilet-water.splash {
+  transform: scale(1.25);
+  background: #7DD3FC;
+}
+.tp-holder-stage {
+  width: 100%;
+  min-height: 165px;
+  border-radius: 16px;
+  border: 2px solid #94A3B8;
+  background: linear-gradient(180deg, #F8FAFC, #E2E8F0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tp-bar {
+  width: 170px;
+  height: 18px;
+  border-radius: 999px;
+  background: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tp-tube {
+  width: 120px;
+  height: 54px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 900;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.tp-tube.empty {
+  background: #B48A64;
+  border: 2px dashed #78350F;
+  color: #FEF3C7;
+}
+.tp-tube.fresh {
+  background: #FFFFFF;
+  border: 3px solid #22C55E;
+  color: #166534;
+  transform: scale(1.1);
+  box-shadow: 0 6px 14px rgba(34, 197, 94, 0.25);
+}
+.tp-fresh-prompt {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #0369A1;
+}
+
+/* Receipt Tip-Jar Payroll Note */
+.receipt-tipjar-note {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #78350F;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
 

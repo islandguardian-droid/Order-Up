@@ -1,4 +1,4 @@
-const CACHE_NAME = 'order-up-v2.1.0';
+const CACHE_NAME = 'order-up-v2.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './sfx.js',
   './kitchen_grid.js',
   './market.js',
+  './chores.js',
   './engine.js',
   './cuisines/american.js',
   './cuisines/mexican.js',

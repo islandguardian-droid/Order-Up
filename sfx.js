@@ -272,6 +272,65 @@
         // Soft low waste-bin thud when cold stock spoils overnight
         tone(145, 0, 0.16, 'triangle', 0.13, 62);
         noise(0.02, 0.12, 540, 1.0, 0.08, 'lowpass');
+      },
+      tableDeliver() {
+        // Snappy Table X! hot-plate drop pop + crisp service bell ping
+        tone(520, 0, 0.07, 'sine', 0.14, 780);
+        tone(1396.9, 0.045, 0.34, 'sine', 0.16);
+        tone(2093.0, 0.055, 0.22, 'sine', 0.08);
+      },
+      wrongTable() {
+        // Comical descending slide-whistle + low bump for wrong table drop
+        tone(680, 0, 0.24, 'triangle', 0.14, 210);
+        tone(220, 0.16, 0.18, 'sawtooth', 0.09, 105);
+        noise(0.15, 0.11, 700, 1.1, 0.08, 'lowpass');
+      },
+      spongeScrub() {
+        // Bubbly soapy sponge rub
+        noise(0, 0.07, 2600, 1.8, 0.065, 'bandpass');
+        const f = 520 + Math.random() * 260;
+        tone(f, 0.02, 0.055, 'sine', 0.07, f * 1.45);
+      },
+      spraySpritz() {
+        // Fizzy spray bottle spritz
+        noise(0, 0.11, 4800, 1.4, 0.12, 'highpass');
+        noise(0.03, 0.08, 3200, 2.0, 0.08, 'bandpass');
+      },
+      squeegeeSwipe() {
+        // Rubber squeegee across wet stainless steel
+        tone(920, 0, 0.16, 'sine', 0.09, 1680);
+        tone(1420, 0.07, 0.14, 'triangle', 0.06, 2120);
+        noise(0, 0.18, 2800, 2.4, 0.05, 'bandpass');
+      },
+      dumpsterThump() {
+        // Heavy trash-bag landing *thump!* + metallic dumpster lid clank
+        tone(128, 0, 0.18, 'triangle', 0.2, 48);
+        noise(0, 0.12, 480, 1.1, 0.14, 'lowpass');
+        tone(340, 0.06, 0.1, 'square', 0.05, 190);
+      },
+      busClatter() {
+        // Ceramic plate + cup clatter into bus tub
+        tone(1840, 0, 0.055, 'triangle', 0.11, 1420);
+        tone(2480, 0.035, 0.07, 'sine', 0.09, 2150);
+        noise(0, 0.05, 3600, 2.0, 0.07, 'bandpass');
+      },
+      plungerPop() {
+        // Tactile suction *shlurp-pop!*
+        tone(140, 0, 0.09, 'sine', 0.16, 420);
+        tone(460, 0.075, 0.08, 'sine', 0.17, 790);
+        noise(0.02, 0.075, 1200, 1.6, 0.1, 'bandpass');
+      },
+      flushChime() {
+        // Crisp water whoosh + clean sparkle chime
+        noise(0, 0.22, 1600, 1.0, 0.09, 'bandpass');
+        tone(783.99, 0.08, 0.14, 'triangle', 0.13);
+        tone(1046.5, 0.15, 0.22, 'sine', 0.15);
+      },
+      spotlessSparkle() {
+        // Sparkling arpeggio for spotless closeout
+        [659.25, 880.0, 1174.66, 1567.98].forEach((f, idx) => {
+          tone(f, idx * 0.055, 0.22, idx % 2 === 0 ? 'sine' : 'triangle', 0.12);
+        });
       }
     };
   })();
