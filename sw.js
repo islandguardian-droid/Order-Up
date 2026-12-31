@@ -1,4 +1,5 @@
-const CACHE_NAME = 'order-up-v2.2.0';
+const APP_VERSION = 'v2.2.2';
+const CACHE_NAME = 'order-up-v2.2.2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +8,7 @@ const CORE_ASSETS = [
   './kitchen_grid.js',
   './market.js',
   './chores.js',
+  './stacker.js',
   './engine.js',
   './cuisines/american.js',
   './cuisines/mexican.js',
@@ -47,6 +49,8 @@ function isCoreRequest(url) {
     path.endsWith('/sfx.js') ||
     path.endsWith('/kitchen_grid.js') ||
     path.endsWith('/market.js') ||
+    path.endsWith('/chores.js') ||
+    path.endsWith('/stacker.js') ||
     path.endsWith('/engine.js') ||
     path.includes('/cuisines/') ||
     path.endsWith('/manifest.json') ||
