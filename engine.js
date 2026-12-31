@@ -1,16 +1,17 @@
-/* Order Up — Core Game Engine (v2.0.0)
- * Spatial Kitchen Blueprint & Feng Shui Flow, Clockless Ticket-Driven Service,
- * Modular 20-cuisine registry, Transparent PNG Ingredient Stacker, and 6 Unique Cuisine Spins.
+/* Order Up — Core Game Engine (v2.1.0)
+ * Morning Market & Cold-Chain Pantry, Equipment-Gated Menu, Spatial Kitchen Blueprint,
+ * Clockless Ticket-Driven Service, Modular 20-cuisine registry, Transparent PNG Stacker & 6 Spins.
  */
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.0.0';
+  const APP_VERSION = 'v2.1.0';
   const SAVE_KEY = 'order_up_v1_save';
   const LEGACY_SAVE_KEY = 'order_up_buttercup_v1_save';
   const PATIENCE_DRAIN_MULT = 0.70;
   const MAX_UPGRADE_LEVEL = 10;
   const GRID = window.OUB_GRID || null;
+  const MARKET = window.OUB_MARKET || null;
 
   const SFX = window.SFX || {
     unlock() {}, setMuted() {}, isMuted() { return false; }, stopAll() {},
@@ -20,7 +21,8 @@
     pizzaSlice() {}, ovenCrackle() {}, cheeseGrate() {}, whenDing() {},
     salsaSplash() {}, knifeShing() {}, scoopPop() {}, meltDrip() {},
     stirSwirl() {}, tortillaFold() {},
-    gridPlace() {}, gridRotate() {}, gridConflict() {}, weedsGroan() {}
+    gridPlace() {}, gridRotate() {}, gridConflict() {}, weedsGroan() {},
+    crateBuy() {}, eightySix() {}, spoilThud() {}
   };
 
   /* =====================================================================
@@ -527,7 +529,7 @@
      ===================================================================== */
   function createFreshSlot(cuisineId) {
     const t1Main = DISHES.find((d) => d.cuisine === cuisineId && d.type === 'main' && d.tier === 1);
-    return {
+    const slot = {
       started: false,
       day: 1,
       cash: 0,
@@ -539,6 +541,8 @@
       ingredientQuality: 1,
       helpers: { prepCook: false, busser: false, expediter: false },
       kitchenGrid: GRID ? GRID.createStarterGrid(1) : null,
+      pantry: null,
+      market: null,
       criticPassedTier: 1,
       goldenSeal: false,
       dailySpecialId: t1Main ? t1Main.id : null,
@@ -556,6 +560,8 @@
         secretsServed: 0
       }
     };
+    if (MARKET) MARKET.ensureSlotMarket(slot, cuisineId, GRID ? GRID.evaluate(slot) : null);
+    return slot;
   }
 
   function migrateState(raw) {
@@ -605,6 +611,9 @@
       }
       slot.kitchenGrid = (cur.kitchenGrid && typeof cur.kitchenGrid === 'object') ? cur.kitchenGrid : null;
       if (GRID) GRID.ensureKitchenGrid(slot);
+      slot.pantry = (cur.pantry && typeof cur.pantry === 'object') ? cur.pantry : null;
+      slot.market = (cur.market && typeof cur.market === 'object') ? cur.market : null;
+      if (MARKET) MARKET.ensureSlotMarket(slot, c.id, GRID ? GRID.evaluate(slot) : null);
       st.slots[c.id] = slot;
     }
     return st;
@@ -1739,6 +1748,7 @@
     const gridEval = GRID
       ? GRID.evaluate(slot)
       : { valid: true, flowScore: 50, baseOrders: 5, bonusOrders: 1, totalOrders: 6, conflicts: [], footstepCount: 4 };
+    if (MARKET) MARKET.ensureSlotMarket(slot, cuisine.id, gridEval);
 
     let criticBadgeHtml = '';
     if (criticInfo.ready) {
@@ -1754,11 +1764,19 @@
     const unlockedObjs = slot.unlockedDishes.map((id) => DISH_MAP[id]).filter(Boolean);
     const specialChips = unlockedObjs.map((d) => {
       const sel = slot.dailySpecialId === d.id;
+      const eqReady = !MARKET || MARKET.isDishEquipmentReady(d, slot);
+      const stocked = !MARKET || MARKET.canMakeDish(d, slot);
+      const warnHtml = !eqReady
+        ? '<div class="special-chip-warn">🔧 Off-grid</div>'
+        : !stocked
+          ? '<div class="special-chip-warn">⚠ Out</div>'
+          : '';
       return `
         <button class="special-chip ${sel ? 'selected' : ''}" data-pick-special="${d.id}">
           ${renderDishVisual(d.id, { mode: 'finished', size: 54 })}
           <div class="special-chip-name">${escapeHtml(d.name)}</div>
           <div class="special-chip-tag">${sel ? '★ +35% TIP' : `$${getDishPrice(d, slot)}`}</div>
+          ${warnHtml}
         </button>
       `;
     }).join('');
@@ -1775,6 +1793,10 @@
       : gridEval.conflicts.length > 0
         ? `<span class="svc-flow-badge bad">⚠ ${gridEval.conflicts.length} Red Conflict${gridEval.conflicts.length > 1 ? 's' : ''}</span>`
         : `<span class="svc-flow-badge good">✨ Clean Flow · 👣 ${gridEval.footstepCount !== null ? gridEval.footstepCount : '—'} steps</span>`;
+
+    const marketClipboardHtml = MARKET
+      ? MARKET.renderMorningClipboard(cuisine, slot, gridEval, DISH_MAP)
+      : '';
 
     const launchBtnHtml = gridEval.valid
       ? `<button class="btn btn-primary btn-block btn-service-go" id="start-shift-btn">🔔 OPEN FOR SERVICE (${gridEval.totalOrders} Orders)</button>`
@@ -1809,9 +1831,11 @@
         </div>
       </div>
 
+      ${marketClipboardHtml}
+
       <div class="card card-gold">
         <div class="card-title-row">
-          <div class="card-title">${evt.icon} Day ${slot.day} Forecast: ${escapeHtml(evt.name)}</div>
+          <div class="card-title">${evt.icon} Day ${slot.day} Event: ${escapeHtml(evt.name)}</div>
         </div>
         <div style="font-size:0.83rem;color:#4B320A;line-height:1.35;font-weight:600;">${escapeHtml(evt.desc)}</div>
       </div>
@@ -1870,10 +1894,17 @@
         const canAfford = slot.cash >= d.unlockCost;
         const price = getDishPrice(d, slot);
         const isSpec = slot.dailySpecialId === d.id;
+        const mktInfo = MARKET
+          ? MARKET.renderMenuDishBadges(d, slot, cuisine.id)
+          : { paused: false, outOfStock: false, costPill: '', badgeHtml: '' };
 
         let actionHtml = '';
         if (unlocked) {
-          actionHtml = '<span class="critic-pill passed">✓ On Menu</span>';
+          actionHtml = mktInfo.paused
+            ? '<span class="critic-pill locked">⏸ Paused</span>'
+            : mktInfo.outOfStock
+              ? '<span class="critic-pill locked">86\'d</span>'
+              : '<span class="critic-pill passed">✓ On Menu</span>';
         } else if (!tierOk) {
           actionHtml = `<span class="critic-pill locked">Tier ${reqTier}</span>`;
         } else {
@@ -1883,7 +1914,7 @@
         const tierLabel = d.tier === 5 ? 'T4★ Signature' : `T${d.tier}`;
 
         return `
-          <div class="menu-row ${unlocked ? '' : 'locked'}">
+          <div class="menu-row ${unlocked ? '' : 'locked'} ${mktInfo.paused ? 'equip-paused' : ''}">
             ${renderDishVisual(d.id, { mode: 'finished', size: 62 })}
             <div class="menu-info">
               <div class="menu-name">
@@ -1894,8 +1925,10 @@
                 <span>${tierLabel}</span>
                 <span>Base <strong>$${price}</strong></span>
                 <span>${d.steps.length} step${d.steps.length > 1 ? 's' : ''}</span>
+                ${mktInfo.costPill}
               </div>
               <div class="step-dots">${renderStepTags(d.steps)}</div>
+              ${mktInfo.badgeHtml}
             </div>
             <div>${actionHtml}</div>
           </div>
@@ -2242,10 +2275,26 @@
   }
 
   function buildOrderForCustomer(cuisine, slot, evt, isCritic, criticObj) {
+    const isServable = (d, used) => !MARKET || (MARKET.isDishEquipmentReady(d, slot) && MARKET.canMakeDish(d, slot, used));
+    const reserveUsed = (used, d) => {
+      if (!MARKET || !d) return;
+      const cost = MARKET.getDishCrateCost(d);
+      for (const [b, n] of Object.entries(cost)) {
+        used[b] = (used[b] || 0) + n;
+      }
+    };
+
     const unlocked = slot.unlockedDishes.map((id) => DISH_MAP[id]).filter(Boolean);
-    const mains = unlocked.filter((d) => d.type === 'main');
-    const sides = unlocked.filter((d) => d.type === 'side');
-    const drinks = unlocked.filter((d) => d.type === 'drink');
+    const mains = unlocked.filter((d) => d.type === 'main' && isServable(d));
+    const sides = unlocked.filter((d) => d.type === 'side' && isServable(d));
+    const drinks = unlocked.filter((d) => d.type === 'drink' && isServable(d));
+
+    // All unlocked, equipment-valid menu dishes ran completely dry mid-shift
+    if (mains.length === 0 && sides.length === 0 && drinks.length === 0) {
+      return null;
+    }
+
+    const forecast = MARKET ? MARKET.getForecast(slot) : null;
 
     const pickWeightedDish = (list) => {
       if (list.length === 1) return list[0];
@@ -2253,6 +2302,8 @@
       for (const d of list) {
         let w = 2 + d.tier;
         if (d.id === slot.dailySpecialId) w += 4;
+        if (forecast && forecast.highTierBias && d.type === 'main' && d.tier >= 3) w += 3;
+        if (forecast && forecast.coldSideBias > 0 && MARKET && MARKET.isColdSide(d)) w += 3;
         for (let i = 0; i < w; i++) bag.push(d);
       }
       return pickRandom(bag);
@@ -2373,7 +2424,7 @@
     let isSecretTicket = false;
     let secretDish = null;
     if (!isCritic && tier >= 2) {
-      const eligible = getEligibleSecrets(cuisine, slot);
+      const eligible = getEligibleSecrets(cuisine, slot).filter((sd) => isServable(sd));
       const secretRollChance = 0.14 + (cuisine.secretBonusChance || 0);
       if (eligible.length > 0 && Math.random() < secretRollChance) {
         // Gently favor undiscovered secrets so players can complete their ledger
@@ -2384,35 +2435,71 @@
     }
 
     const items = [];
+    const used = {};
+    const fSideBias = forecast ? (forecast.sideBias || 0) : 0;
+    const fDrinkBias = forecast ? (forecast.drinkBias || 0) : 0;
+
     if (isSecretTicket && secretDish) {
       items.push(makeOrderItem(secretDish, true, true));
-      // Occasionally pair a drink or side with secret order in higher tiers
-      if (tier >= 3 && drinks.length > 0 && !secretDish.steps.some((s) => s.type === 'drink') && Math.random() < 0.35) {
-        items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
+      reserveUsed(used, secretDish);
+      // Occasionally pair a stocked drink with secret order in higher tiers
+      const availDrinks = drinks.filter((d) => isServable(d, used));
+      if (tier >= 3 && availDrinks.length > 0 && !secretDish.steps.some((s) => s.type === 'drink') && Math.random() < Math.min(0.85, 0.35 + fDrinkBias)) {
+        const dr = pickWeightedDish(availDrinks);
+        items.push(makeOrderItem(dr, false, false));
+        reserveUsed(used, dr);
       }
-    } else {
+    } else if (mains.length > 0) {
       const mainDish = isCritic
         ? mains.slice().sort((a, b) => b.tier - a.tier)[0]
         : pickWeightedDish(mains);
       items.push(makeOrderItem(mainDish, true, false));
+      reserveUsed(used, mainDish);
 
       const comboBoost = evt.comboBonus || 0;
+      const availSides = sides.filter((s) => isServable(s, used));
+      const availDrinks = drinks.filter((dr) => isServable(dr, used));
       if (tier >= 2 || isCritic) {
-        const sideChance = isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78) + comboBoost;
-        const drinkChance = isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78) + comboBoost;
-        if (sides.length > 0 && Math.random() < sideChance) {
-          items.push(makeOrderItem(pickWeightedDish(sides), tier >= 3, false));
+        const sideChance = Math.min(0.92, Math.max(0.08, (isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78)) + comboBoost + fSideBias));
+        const drinkChance = Math.min(0.92, Math.max(0.08, (isCritic ? 0.85 : (tier === 2 ? 0.38 : tier === 3 ? 0.62 : 0.78)) + comboBoost + fDrinkBias));
+        if (availSides.length > 0 && Math.random() < sideChance) {
+          const sd = pickWeightedDish(availSides);
+          items.push(makeOrderItem(sd, tier >= 3, false));
+          reserveUsed(used, sd);
         }
-        if (drinks.length > 0 && Math.random() < drinkChance) {
-          items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
+        const availDrinksAfter = availDrinks.filter((dr) => isServable(dr, used));
+        if (availDrinksAfter.length > 0 && Math.random() < drinkChance) {
+          const dr = pickWeightedDish(availDrinksAfter);
+          items.push(makeOrderItem(dr, false, false));
+          reserveUsed(used, dr);
         }
       } else if (tier === 1) {
-        if (drinks.length > 0 && Math.random() < 0.38 + comboBoost) {
-          items.push(makeOrderItem(pickWeightedDish(drinks), false, false));
-        } else if (sides.length > 0 && Math.random() < 0.32 + comboBoost) {
-          items.push(makeOrderItem(pickWeightedDish(sides), false, false));
+        if (availDrinks.length > 0 && Math.random() < Math.min(0.85, Math.max(0.10, 0.38 + comboBoost + fDrinkBias))) {
+          const dr = pickWeightedDish(availDrinks);
+          items.push(makeOrderItem(dr, false, false));
+          reserveUsed(used, dr);
+        } else if (availSides.length > 0 && Math.random() < Math.min(0.85, Math.max(0.10, 0.32 + comboBoost + fSideBias))) {
+          const sd = pickWeightedDish(availSides);
+          items.push(makeOrderItem(sd, false, false));
+          reserveUsed(used, sd);
         }
       }
+    } else if (sides.length > 0) {
+      // Graceful mid-shift 86 fallback: mains out of stock, serve remaining stocked sides & drinks
+      const sd = pickWeightedDish(sides);
+      items.push(makeOrderItem(sd, tier >= 3, false));
+      reserveUsed(used, sd);
+      const availDrinks = drinks.filter((dr) => isServable(dr, used));
+      if (availDrinks.length > 0 && Math.random() < Math.min(0.85, 0.45 + fDrinkBias)) {
+        const dr = pickWeightedDish(availDrinks);
+        items.push(makeOrderItem(dr, false, false));
+        reserveUsed(used, dr);
+      }
+    } else {
+      // Only stocked drinks left on menu
+      const dr = pickWeightedDish(drinks);
+      items.push(makeOrderItem(dr, false, false));
+      reserveUsed(used, dr);
     }
 
     const totalSteps = items.reduce((acc, it) => acc + it.dish.steps.length, 0);
@@ -2521,6 +2608,22 @@
       return;
     }
 
+    if (MARKET) {
+      MARKET.ensureSlotMarket(slot, cuisine.id, gridEval);
+      if (!MARKET.canServeAnyDish(slot, DISH_MAP)) {
+        SFX.gridConflict();
+        const mktCard = document.getElementById('morning-market-card');
+        if (mktCard) {
+          mktCard.classList.remove('market-pulse');
+          void mktCard.offsetWidth;
+          mktCard.classList.add('market-pulse');
+          mktCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('📋 Stock up on crates before flipping the Open sign!');
+        return;
+      }
+    }
+
     SFX.bell();
     const evt = EVENT_MAP[slot.todayEventId] || SHIFT_EVENTS[0];
     const criticInfo = getNextCriticForSlot(slot);
@@ -2529,6 +2632,9 @@
       cuisine,
       slot,
       evt,
+      gridEval,
+      forecast: MARKET ? MARKET.getForecast(slot) : null,
+      soldOutEarly: false,
       flowScore: gridEval.flowScore,
       baseOrders: gridEval.baseOrders,
       initialBonusOrders: gridEval.bonusOrders,
@@ -2571,8 +2677,10 @@
 
     showScreen('screen-shift');
     spawnNextTicket();
-    shift.lastTs = performance.now();
-    shift.rafId = requestAnimationFrame(shiftLoop);
+    if (shift) {
+      shift.lastTs = performance.now();
+      shift.rafId = requestAnimationFrame(shiftLoop);
+    }
   }
 
   function spawnNextTicket() {
@@ -2587,20 +2695,48 @@
         shift.criticVisited = true;
       }
     }
-    shift.ticket = buildOrderForCustomer(
+    const nextTicket = buildOrderForCustomer(
       shift.cuisine,
       shift.slot,
       shift.evt,
       summonCritic,
       summonCritic ? shift.criticInfo.critic : null
     );
+
+    if (!nextTicket) {
+      shift.soldOutEarly = true;
+      if (summonCritic) shift.criticVisited = false;
+      SFX.upgrade();
+      showToast('🎉 SOLD OUT! Closing Early — 100% earnings & stars kept!');
+      finishShift();
+      return;
+    }
+
+    shift.ticket = nextTicket;
+
+    // Deduct crate costs from cold-chain pantry (FIFO) & fire snappy 86'd alert if any crate hit 0
+    let eightySixMsg = null;
+    if (MARKET) {
+      const consumeRes = MARKET.consumeForItems(shift.ticket.items, shift.slot, shift.cuisine.id, DISH_MAP);
+      saveState();
+      if (consumeRes.eightySixAlerts.length > 0) {
+        const first = consumeRes.eightySixAlerts[0];
+        eightySixMsg = `📢 86 ${first.dishName}! Out of ${first.bucketName}`;
+        SFX.eightySix();
+      }
+    }
+
     syncStageBackdrop(shift.slot.tier, false);
     if (summonCritic) {
       SFX.critic();
       showToast(`⭐ Food Critic ${shift.criticInfo.critic.name} arrived!`);
+      if (eightySixMsg) setTimeout(() => { if (shift) showToast(eightySixMsg); }, 1100);
     } else if (shift.ticket.isSecret) {
       SFX.secretChime();
       showToast('🔮 Off-Menu Secret Request! +50% Tip!');
+      if (eightySixMsg) setTimeout(() => { if (shift) showToast(eightySixMsg); }, 1100);
+    } else if (eightySixMsg) {
+      showToast(eightySixMsg);
     } else if (shift.lastTicketMode) {
       showToast('🔔 LAST TICKET of the shift!');
     }
@@ -2699,6 +2835,13 @@
     document.getElementById('shift-streak').textContent = shift.streak > 0
       ? `🔥 ${shift.streak} (+${streakBonusPct}%${omakaseStar})`
       : '🔥 0';
+
+    const tickerEl = document.getElementById('shift-pantry-ticker');
+    if (tickerEl && MARKET) {
+      const tickerHtml = MARKET.renderPantryTicker(shift.slot, shift.cuisine.id);
+      tickerEl.innerHTML = tickerHtml;
+      tickerEl.classList.toggle('active', tickerHtml.length > 0);
+    }
 
     if (shift.ticket) {
       const ratio = Math.max(0, Math.min(1, shift.ticket.patience / shift.ticket.maxPatience));
@@ -5433,7 +5576,8 @@
       const archTip = t.isCritic ? 1.5 : (t.archetype ? t.archetype.tipMult : 1.0);
       const streakMult = 1 + getStreakBonusPct() / 100;
       const eventTipBonus = (pt.name === 'BLAZING' || evt.id === 'date_night') ? (1 + (evt.blazingTipBonus || 0)) : 1.0;
-      tipTotal = Math.round(baseTotal * qualFactor * pt.mult * archTip * streakMult * eventTipBonus);
+      const forecastTipMult = 1 + ((shift.forecast && shift.forecast.tipBonus) || 0);
+      tipTotal = Math.round(baseTotal * qualFactor * pt.mult * archTip * streakMult * eventTipBonus * forecastTipMult);
 
       // Ice Cream Brain-Freeze Fresh mini tip bonus (<50% melt)
       if (shift.cuisine.id === 'icecream' && (t.melt || 0) < 0.50) {
@@ -5825,15 +5969,26 @@
     const s = shift;
     const slot = s.slot;
     const cuisine = s.cuisine;
+    const gridEval = s.gridEval || (GRID ? GRID.evaluate(slot) : null);
     const totalEarned = Math.round(s.baseCash + s.tipCash + s.specialBonusCash + s.secretBonusCash);
+    const supplySpend = Math.round((slot.market && slot.market.shiftSupplySpend) || 0);
     const oldStars = slot.starRating;
     const shiftStarGain = computeShiftStarGain(s);
     const newStars = Math.min(5.0, Math.max(1.0, Math.round((oldStars + shiftStarGain) * 100) / 100));
+
+    // Run overnight cold-chain freshness decay & spoilage check
+    const spoilage = MARKET ? MARKET.runOvernightSpoilage(slot, gridEval) : null;
+    if (spoilage && spoilage.totalSpoiled > 0) {
+      SFX.spoilThud();
+    }
 
     slot.cash += totalEarned;
     slot.starRating = newStars;
     slot.day += 1;
     slot.todayEventId = rollNextEvent(slot.todayEventId);
+    if (MARKET) {
+      MARKET.rollDailyMarket(slot, cuisine.id, gridEval, true);
+    }
     slot.stats.dishesServed += s.dishesServed;
     slot.stats.ticketsServed += s.ticketsServed;
     slot.stats.perfects += s.perfects;
@@ -5886,6 +6041,14 @@
       secretBox = `<div class="secret-summary-box">🔮 New Secret Menu Unlocked: ${escapeHtml(names)}! View in Menu tab.</div>`;
     }
 
+    const soldOutBannerHtml = s.soldOutEarly
+      ? `<div class="receipt-soldout-banner">🎉 SOLD OUT! Closing Early — 100% of earnings &amp; stars kept!</div>`
+      : '';
+
+    const pnlHtml = MARKET
+      ? MARKET.renderReceiptPnL(totalEarned, supplySpend, spoilage, cuisine.id)
+      : `<div class="receipt-line total"><span>SHIFT TOTAL</span><span>+$${totalEarned}</span></div>`;
+
     const starDiff = Math.round((newStars - oldStars) * 100) / 100;
     const starDiffStr = starDiff >= 0 ? `+${starDiff.toFixed(2)}` : starDiff.toFixed(2);
     const tierCap = TIER_STAR_CAPS[slot.tier] || 0.08;
@@ -5895,6 +6058,7 @@
         <div class="receipt-title">🧾 Shift Receipt</div>
         <div class="muted">${escapeHtml(cuisine.venues[slot.tier - 1])} · Day ${slot.day - 1} · ${escapeHtml(s.evt.name)}</div>
       </div>
+      ${soldOutBannerHtml}
       ${dishesStripHtml}
       <div class="receipt-line"><span>Orders Served</span><strong>${s.ticketsServed} (${s.dishesServed} dishes)</strong></div>
       <div class="receipt-line"><span>Kitchen Flow (${s.flowScore}%)</span><strong>${s.baseOrders} Base + ${s.initialBonusOrders} Flow${s.bonusOrdersLost > 0 ? ` (-${s.bonusOrdersLost} Weeds)` : ''}</strong></div>
@@ -5905,7 +6069,7 @@
       ${s.specialBonusCash > 0 ? `<div class="receipt-line"><span>Daily Special Bonus</span><strong>$${s.specialBonusCash}</strong></div>` : ''}
       ${s.secretBonusCash > 0 ? `<div class="receipt-line"><span>🔮 Secret Hook-Up Bonus</span><strong>$${s.secretBonusCash}</strong></div>` : ''}
       <div class="receipt-line"><span>Star Rating (Cap +${tierCap.toFixed(2)})</span><strong>★ ${oldStars.toFixed(2)} → ★ ${newStars.toFixed(2)} (${starDiffStr})</strong></div>
-      <div class="receipt-line total"><span>SHIFT TOTAL</span><span>+$${totalEarned}</span></div>
+      ${pnlHtml}
       ${secretBox}
       ${criticBox}
       <button class="btn btn-primary btn-block" id="receipt-close-btn" style="margin-top:14px;">
@@ -5983,12 +6147,23 @@
     const cuisineId = state.activeCuisine;
     const cuisine = CUISINE_MAP[cuisineId];
 
-    // Jump straight to Kitchen tab (Fix Kitchen Layout or Edit Layout button)
+    // Jump straight to Kitchen tab (Fix Kitchen Layout, Edit Layout, or Menu equipment pill)
     if (e.target.closest('#fix-kitchen-btn') || e.target.closest('[data-jump-kitchen]')) {
       SFX.unlock();
       SFX.uiClick();
       currentTab = 'kitchen';
       renderKitchenHub();
+      return;
+    }
+
+    // Morning Market Clipboard interactions (+5/+10 crate buys, Auto-Stock, Emergency Crate)
+    const curGridEval = GRID ? GRID.evaluate(slot) : null;
+    if (MARKET && MARKET.handleClick(e, cuisine, slot, curGridEval, DISH_MAP, {
+      saveState,
+      rerender: () => renderKitchenHub(true),
+      showToast,
+      SFX
+    })) {
       return;
     }
 
