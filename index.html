@@ -20,6 +20,7 @@
   <script defer src="./cuisines/japanese.js"></script>
   <script defer src="./cuisines/icecream.js"></script>
   <script defer src="./kitchen_grid.js"></script>
+  <script defer src="./market.js"></script>
   <script defer src="./engine.js"></script>
 </head>
 <body>
@@ -35,7 +36,7 @@
             <div class="brand-title">Order Up</div>
             <div class="brand-sub">
               <span id="hub-cuisine-summary">6 Cuisines · 66 Dishes · 24 Secrets</span>
-              <span class="version-pill" id="hub-version-pill">v2.0.0</span>
+              <span class="version-pill" id="hub-version-pill">v2.1.0</span>
             </div>
           </div>
         </div>
@@ -121,6 +122,7 @@
       </div>
     </header>
     <div class="diner-stripe"></div>
+    <div class="pantry-ticker" id="shift-pantry-ticker" aria-live="polite"></div>
 
     <div class="shift-body">
       <!-- Current Customer Ticket -->

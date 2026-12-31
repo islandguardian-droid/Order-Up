@@ -253,6 +253,25 @@
         // Soft descending comedic groan when In the Weeds knocks off a bonus walk-in
         tone(310, 0, 0.22, 'triangle', 0.13, 185);
         tone(230, 0.13, 0.26, 'sine', 0.11, 135);
+      },
+      crateBuy() {
+        // Crisp wholesale register cha-ching + crate thump
+        tone(260, 0, 0.055, 'triangle', 0.14, 150);
+        tone(1046.5, 0.045, 0.09, 'triangle', 0.14);
+        tone(1568.0, 0.11, 0.22, 'sine', 0.15);
+        noise(0.045, 0.03, 4600, 2.2, 0.06, 'highpass');
+      },
+      eightySix() {
+        // Snappy double kitchen bell / chef shout "86'd!" alert
+        tone(932.3, 0, 0.11, 'triangle', 0.16, 880);
+        tone(698.5, 0.095, 0.18, 'triangle', 0.16, 622);
+        tone(1864.6, 0, 0.14, 'sine', 0.08);
+        noise(0, 0.03, 3800, 2.0, 0.07, 'bandpass');
+      },
+      spoilThud() {
+        // Soft low waste-bin thud when cold stock spoils overnight
+        tone(145, 0, 0.16, 'triangle', 0.13, 62);
+        noise(0.02, 0.12, 540, 1.0, 0.08, 'lowpass');
       }
     };
   })();
